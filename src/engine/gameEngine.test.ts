@@ -313,4 +313,35 @@ describe('khuen-raem gameEngine', () => {
     });
     expect(state.activeAnomalies).toHaveLength(0);
   });
+
+  it('resolves CAM-04 real anomalies and verifies onViewSfx sound mappings', () => {
+    expect(getAnomalyById('cam02_jump01')?.onViewSfx).toBe('jumpscare');
+    expect(getAnomalyById('cam03_jump01')?.onViewSfx).toBe('jumpscare');
+    expect(getAnomalyById('cam03_blood')?.onViewSfx).toBe('wangweng');
+    expect(getAnomalyById('cam04_text')?.onViewSfx).toBe('wangweng');
+    expect(getAnomalyById('cam04_scp')?.onViewSfx).toBe('jump01');
+    expect(getAnomalyById('cam04_seeka')?.onViewSfx).toBe('kontoodluk');
+
+    let state: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: PREP_END_MINUTE + 30,
+      currentCamera: 'CAM-04',
+    };
+
+    for (const id of ['cam04_com', 'cam04_text', 'cam04_seeka']) {
+      state = gameReducer(state, {
+        type: 'DEV_FORCE_ANOMALY',
+        cameraId: 'CAM-04',
+        anomalyId: id,
+      });
+      const def = getAnomalyById(id)!;
+      state = gameReducer(state, {
+        type: 'REPORT_AT_POINT',
+        xPct: def.hitbox.x + def.hitbox.w / 2,
+        yPct: def.hitbox.y + def.hitbox.h / 2,
+      });
+      expect(state.activeAnomalies).toHaveLength(0);
+    }
+  });
 });

@@ -705,6 +705,7 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  filter: contrast(1.1) saturate(0.68) brightness(0.96);
 }
 
 .cctv-no-signal {
@@ -724,6 +725,23 @@
   gap: 10px;
   text-align: center;
   padding: 20px;
+}
+
+.cctv-no-signal::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.24;
+  background-image: radial-gradient(rgba(212, 221, 214, 0.9) 0.9px, transparent 0.9px);
+  background-size: 3px 3px;
+  animation: crtNoiseDrift 0.14s steps(2) infinite;
+}
+
+.cctv-no-signal > * {
+  position: relative;
+  z-index: 1;
 }
 
 .cctv-no-signal-title {

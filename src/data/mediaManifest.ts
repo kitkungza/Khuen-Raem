@@ -17,6 +17,7 @@ export const AUDIO_PATHS = {
   heartbeatFast: '/assets/audio/heartbeat_fast.mp3',
   footstep: '/assets/audio/footstep.mp3',
   static: '/assets/audio/static.mp3',
+  tvGlitch: '/assets/audio/static.mp3',
   tvNoise: '/assets/audio/tv_noise.mp3',
   alert: '/assets/audio/alert.mp3',
   coffee: '/assets/audio/coffee.mp3',
@@ -26,6 +27,8 @@ export const AUDIO_PATHS = {
   jump01: '/assets/audio/jump01.mp3',
   cat: '/assets/audio/cat.mp3',
   knock: '/assets/audio/knock.mp3',
+  kontoodluk: '/assets/audio/kontoodluk.mp3',
+  wangweng: '/assets/audio/wangweng.mp3',
 } as const;
 
 export type AudioKey = keyof typeof AUDIO_PATHS;

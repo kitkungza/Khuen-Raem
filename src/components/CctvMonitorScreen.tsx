@@ -47,6 +47,7 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   const lastViewedScareRef = useRef<string | null>(null);
 
   const [switchFlashKey, setSwitchFlashKey] = useState(0);
+  const [isGlitching, setIsGlitching] = useState(false);
   const [holdState, setHoldState] = useState<{
     xPct: number;
     yPct: number;
@@ -61,6 +62,8 @@ export const CctvMonitorScreen: React.FC<Props> = ({
 
   const currentCam = getCameraById(state.currentCamera);
   const isBroken = state.brokenCameras.includes(state.currentCamera);
+  const prevCameraRef = useRef<CameraId>(state.currentCamera);
+  const prevBrokenRef = useRef<boolean>(isBroken);
   const activeOnCam = state.activeAnomalies.find(
     (a) => a.cameraId === state.currentCamera
   );
@@ -74,6 +77,31 @@ export const CctvMonitorScreen: React.FC<Props> = ({
     setSwitchFlashKey((k) => k + 1);
     setHoldState(null);
   }, [state.currentCamera]);
+
+  // Brief TV glitch animation + SFX right before currently viewed camera loses signal
+  useEffect(() => {
+    const sameCam = prevCameraRef.current === state.currentCamera;
+    const justBroke = sameCam && !prevBrokenRef.current && isBroken;
+    prevCameraRef.current = state.currentCamera;
+    prevBrokenRef.current = isBroken;
+
+    if (!sameCam || !isBroken) {
+      setIsGlitching(false);
+      return;
+    }
+    if (!justBroke) return;
+
+    setIsGlitching(true);
+    soundManager.playSfx('tvGlitch');
+    const timer = window.setTimeout(() => setIsGlitching(false), 800);
+    return () => window.clearTimeout(timer);
+  }, [state.currentCamera, isBroken]);
+
+  // Loop TVnoise.mp3 while a broken camera is showing NO SIGNAL
+  useEffect(() => {
+    soundManager.setBrokenNoiseRunning(isBroken && !isGlitching && !state.rulesOpen);
+    return () => soundManager.setBrokenNoiseRunning(false);
+  }, [isBroken, isGlitching, state.rulesOpen]);
 
   // Trigger optional on-view SFX once when opening an anomaly like jump01 / cat
   useEffect(() => {
@@ -230,7 +258,7 @@ export const CctvMonitorScreen: React.FC<Props> = ({
         </div>
 
         {/* Main Camera Feed */}
-        <div className="cctv-viewport">
+        <div className={`cctv-viewport ${isGlitching ? 'is-glitching' : ''}`}>
           <div
             ref={viewportRef}
             className="cctv-feed-stage"
@@ -295,7 +323,7 @@ export const CctvMonitorScreen: React.FC<Props> = ({
             )}
           </div>
 
-          {isBroken && (
+          {isBroken && !isGlitching && (
             <div className="cctv-no-signal">
               <div className="cctv-no-signal-title">NO SIGNAL // ขัดข้อง</div>
               <div style={{ fontSize: 15, color: 'var(--text-primary)' }}>

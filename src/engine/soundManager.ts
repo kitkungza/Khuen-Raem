@@ -1,16 +1,18 @@
 import { AUDIO_PATHS, AudioKey } from '../data/mediaManifest';
 import { AudioSettings } from '../types/game';
 
-const AMBIENT_HUM_FACTOR = 0.48;
-const AMBIENT_STATIC_BED_FACTOR = 0.16;
+const AMBIENT_HUM_FACTOR = 0.78;
 
 const SFX_GAIN_SCALE: Partial<Record<AudioKey, number>> = {
   static: 0.42,
+  tvGlitch: 0.85,
   tvNoise: 0.34,
   alert: 0.6,
   footstep: 0.7,
-  jumpscare: 0.8,
-  jump01: 0.8,
+  jumpscare: 0.9,
+  jump01: 0.85,
+  kontoodluk: 0.9,
+  wangweng: 0.85,
 };
 
 class SoundManager {
@@ -18,10 +20,12 @@ class SoundManager {
   private volumes: AudioSettings = { master: 0.75, sfx: 0.8, ambient: 0.5 };
 
   private ambientEl: HTMLAudioElement | null = null;
-  private ambientNoiseEl: HTMLAudioElement | null = null;
   private ambientOsc: OscillatorNode | null = null;
   private ambientGain: GainNode | null = null;
   private ambientRunning = false;
+
+  private brokenNoiseEl: HTMLAudioElement | null = null;
+  private brokenNoiseRunning = false;
 
   private heartbeatEl: HTMLAudioElement | null = null;
   private heartbeatSrc: string | null = null;
@@ -68,6 +72,11 @@ class SoundManager {
     return { ...this.volumes };
   }
 
+  private getHeartbeatVolume(level: 0 | 1 | 2 | 3): number {
+    const mult = level >= 2 ? (level === 3 ? 1.0 : 0.95) : 0.72;
+    return Math.min(1, this.volumes.master * this.volumes.sfx * mult);
+  }
+
   public setVolumes(next: Partial<AudioSettings>): void {
     this.volumes = { ...this.volumes, ...next };
     const ambBase = this.volumes.master * this.volumes.ambient;
@@ -75,11 +84,11 @@ class SoundManager {
     if (this.ambientEl) {
       this.ambientEl.volume = Math.min(1, ambBase * AMBIENT_HUM_FACTOR);
     }
-    if (this.ambientNoiseEl) {
-      this.ambientNoiseEl.volume = Math.min(1, ambBase * AMBIENT_STATIC_BED_FACTOR);
+    if (this.brokenNoiseEl) {
+      this.brokenNoiseEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.55);
     }
     if (this.heartbeatEl) {
-      this.heartbeatEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.72);
+      this.heartbeatEl.volume = this.getHeartbeatVolume(this.heartbeatLevel);
     }
     if (this.ambientGain && this.ctx) {
       this.ambientGain.gain.setTargetAtTime(
@@ -98,9 +107,6 @@ class SoundManager {
       if (this.ambientEl) {
         this.ambientEl.pause();
       }
-      if (this.ambientNoiseEl) {
-        this.ambientNoiseEl.pause();
-      }
       if (this.ambientOsc) {
         try {
           this.ambientOsc.stop();
@@ -115,7 +121,7 @@ class SoundManager {
 
     const ambBase = this.volumes.master * this.volumes.ambient;
 
-    // 1. Primary CCTV room hum (CCTVsound.mp3)
+    // Primary CCTV room hum (CCTVsound.mp3)
     if (!this.ambientEl) {
       const el = new Audio(AUDIO_PATHS.ambient);
       el.loop = true;
@@ -132,15 +138,27 @@ class SoundManager {
         this.startSynthAmbient();
       }
     });
+  }
 
-    // 2. Soft CRT static bed (TVnoise.mp3) blended gently underneath
-    if (!this.ambientNoiseEl) {
-      const noiseEl = new Audio(AUDIO_PATHS.tvNoise);
-      noiseEl.loop = true;
-      this.ambientNoiseEl = noiseEl;
+  public setBrokenNoiseRunning(running: boolean): void {
+    if (this.brokenNoiseRunning === running) return;
+    this.brokenNoiseRunning = running;
+
+    if (!running) {
+      if (this.brokenNoiseEl) {
+        this.brokenNoiseEl.pause();
+        this.brokenNoiseEl.currentTime = 0;
+      }
+      return;
     }
-    this.ambientNoiseEl.volume = Math.min(1, ambBase * AMBIENT_STATIC_BED_FACTOR);
-    this.ambientNoiseEl.play().catch(() => undefined);
+
+    if (!this.brokenNoiseEl) {
+      const el = new Audio(AUDIO_PATHS.tvNoise);
+      el.loop = true;
+      this.brokenNoiseEl = el;
+    }
+    this.brokenNoiseEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.55);
+    this.brokenNoiseEl.play().catch(() => undefined);
   }
 
   private startSynthAmbient(): void {
@@ -199,7 +217,7 @@ class SoundManager {
       this.heartbeatEl = el;
       this.heartbeatSrc = targetSrc;
     }
-    this.heartbeatEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.72);
+    this.heartbeatEl.volume = this.getHeartbeatVolume(level);
     this.heartbeatEl.play().catch(startSynthFallback);
   }
 
@@ -430,12 +448,16 @@ class SoundManager {
       } else if (key === 'jumpscare' || key === 'jump01') {
         this.playTone(ctx, 180, 740, 0.75, 'sawtooth', Math.min(0.6, vol * 0.55));
         this.playNoiseBurst(ctx, 0.7, Math.min(0.4, vol * 0.4), 2400);
-      } else if (key === 'tvNoise') {
+      } else if (key === 'tvNoise' || key === 'tvGlitch') {
         this.playNoiseBurst(ctx, 0.28, vol * 0.15, 2200);
       } else if (key === 'knock') {
         this.playTone(ctx, 140, 65, 0.12, 'triangle', vol * 0.42);
       } else if (key === 'cat') {
         this.playTone(ctx, 720, 480, 0.28, 'sawtooth', vol * 0.32);
+      } else if (key === 'kontoodluk') {
+        this.playTone(ctx, 210, 120, 0.45, 'sawtooth', vol * 0.38);
+      } else if (key === 'wangweng') {
+        this.playTone(ctx, 310, 260, 0.5, 'sine', vol * 0.3);
       }
     } catch {
       // ignore synth error

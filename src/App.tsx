@@ -41,7 +41,7 @@ export const App: React.FC = () => {
   // Ambient + Heartbeat audio synchronization
   useEffect(() => {
     const inGameplay = state.screen === 'cctv' || state.screen === 'field';
-    soundManager.setAmbientRunning(inGameplay);
+    soundManager.setAmbientRunning(state.screen === 'cctv' && inMonitorView);
 
     if (!inGameplay) {
       soundManager.setHeartbeatLevel(0);
@@ -57,12 +57,12 @@ export const App: React.FC = () => {
     } else {
       soundManager.setHeartbeatLevel(0);
     }
-  }, [state.screen, state.sanity]);
+  }, [state.screen, state.sanity, inMonitorView]);
 
-  // Alert SFX on new mission or ignore warning
+  // Glitch SFX when cameras break on a new mission; Alert SFX on ignore warning
   useEffect(() => {
     if (state.activeMissionId && prevMissionRef.current !== state.activeMissionId) {
-      soundManager.playSfx('alert');
+      soundManager.playSfx('tvGlitch');
     }
     prevMissionRef.current = state.activeMissionId;
   }, [state.activeMissionId]);
