@@ -1,0 +1,19 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Logs & environment files
+*.log
+npm-debug.log*
+.env
+.env.*
+!.env.example
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.superpowers/
+
+# Keep empty asset drop-in folders tracked
+!public/assets/**/.gitkeep

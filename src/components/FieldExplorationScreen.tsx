@@ -1,0 +1,197 @@
+import React, { useEffect, useRef } from 'react';
+import { FIELD_GHOST_IMAGE } from '../data/mediaManifest';
+import { getMissionById } from '../data/missions';
+import { soundManager } from '../engine/soundManager';
+import { GameState } from '../types/game';
+import { BreakerMinigame } from './BreakerMinigame';
+import { CameraRepairMinigame } from './CameraRepairMinigame';
+import { PlaceholderFieldScene } from './PlaceholderFieldScene';
+import { SanityPulseGauge } from './SanityPulseGauge';
+
+interface Props {
+  state: GameState;
+  onMoveForward: () => void;
+  onTurnBack: () => void;
+  onCompleteRepair: () => void;
+  onDrinkCoffee: () => void;
+  onDismissGhostFlash: () => void;
+}
+
+export const FieldExplorationScreen: React.FC<Props> = ({
+  state,
+  onMoveForward,
+  onTurnBack,
+  onCompleteRepair,
+  onDrinkCoffee,
+  onDismissGhostFlash,
+}) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mission = getMissionById(state.activeMissionId);
+
+  useEffect(() => {
+    if (!state.activeGhostFlashTh) return;
+    soundManager.playSfx('alert');
+    const timer = window.setTimeout(onDismissGhostFlash, 1300);
+    return () => window.clearTimeout(timer);
+  }, [state.activeGhostFlashTh, onDismissGhostFlash]);
+
+  if (!mission) {
+    return null;
+  }
+
+  const currentNode =
+    mission.nodes[Math.min(state.fieldNodeIndex, mission.nodes.length - 1)];
+  const isAtFinalNode = state.fieldNodeIndex >= mission.nodes.length - 1;
+  const isReturning = state.missionStage === 'returning';
+  const lowSanity = state.sanity < 40;
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || !containerRef.current) return;
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    containerRef.current.style.setProperty('--mx', `${x}%`);
+    containerRef.current.style.setProperty('--my', `${y}%`);
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className={`field-screen ${lowSanity ? 'low-sanity-shake' : ''}`}
+      onMouseMove={handleMouseMove}
+    >
+      <div className="field-backdrop">
+        <PlaceholderFieldScene node={currentNode} />
+      </div>
+
+      {/* Flashlight Radial Mask */}
+      <div className="field-flashlight-mask" />
+
+      {/* Low-sanity darkness vignette */}
+      {lowSanity && <div className="crt-layer-vignette low-sanity" />}
+
+      {/* Top Minimal OBJECTIVE + Node indicator */}
+      <div className="field-top-objective">OBJECTIVE: {state.objectiveText}</div>
+      <div className="field-node-caption">
+        {currentNode.labelTh} ({state.fieldNodeIndex + 1}/{mission.nodes.length})
+      </div>
+
+      {/* Ghost flash silhouette */}
+      {state.activeGhostFlashTh && (
+        <div className="ghost-flash-overlay">
+          <img
+            src={FIELD_GHOST_IMAGE}
+            alt="เงาปริศนา"
+            style={{
+              maxHeight: '64vh',
+              opacity: 0.72,
+              filter: 'contrast(1.4)',
+            }}
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = 'none';
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '22%',
+              padding: '8px 18px',
+              background: 'rgba(7,10,8,0.86)',
+              border: '1px solid var(--color-danger)',
+              color: 'var(--color-danger)',
+              fontWeight: 700,
+            }}
+          >
+            {state.activeGhostFlashTh}
+          </div>
+        </div>
+      )}
+
+      {state.feedbackText && !state.activeGhostFlashTh && (
+        <div
+          className="cctv-feedback-toast"
+          style={{ bottom: 132, zIndex: 24 }}
+        >
+          {state.feedbackText}
+        </div>
+      )}
+
+      {/* Translucent Walk Controls */}
+      {!isReturning && state.missionStage !== 'minigame' && (
+        <button
+          type="button"
+          className="field-nav-forward"
+          onClick={() => {
+            soundManager.unlock();
+            soundManager.playSfx('footstep');
+            onMoveForward();
+          }}
+        >
+          {isAtFinalNode
+            ? mission.type === 'breaker'
+              ? '⚙ เปิดตู้เบรกเกอร์'
+              : '⚙ ตรวจสอบกล่องสายกล้อง'
+            : '▲ เดินหน้า'}
+        </button>
+      )}
+
+      {state.missionStage !== 'minigame' && (
+        <button
+          type="button"
+          className="field-nav-back"
+          onClick={() => {
+            soundManager.unlock();
+            soundManager.playSfx('footstep');
+            onTurnBack();
+          }}
+        >
+          {state.fieldNodeIndex === 0
+            ? isReturning
+              ? '↺ กลับเข้าป้อมยาม'
+              : '↺ ถอยกลับป้อมยาม'
+            : '↺ หันหลังเดินกลับ'}
+        </button>
+      )}
+
+      {/* Minimal Bottom Corner HUD: Sanity + Coffee */}
+      <div className="field-bottom-bar">
+        <SanityPulseGauge sanity={state.sanity} />
+        <button
+          type="button"
+          className="btn-desk"
+          disabled={
+            state.coffeeRemaining <= 0 ||
+            state.coffeeCooldownMs > 0 ||
+            state.sanity >= 100
+          }
+          onClick={() => {
+            soundManager.unlock();
+            soundManager.playSfx('coffee');
+            onDrinkCoffee();
+          }}
+        >
+          ☕ ดื่มกาแฟ ({state.coffeeRemaining})
+          {state.coffeeCooldownMs > 0
+            ? ` [${Math.ceil(state.coffeeCooldownMs / 1000)}s]`
+            : ''}
+        </button>
+      </div>
+
+      {/* Minigame Modal Overlay */}
+      {state.missionStage === 'minigame' &&
+        (mission.type === 'breaker' ? (
+          <BreakerMinigame
+            floorLabel={mission.floorLabel}
+            onSuccess={onCompleteRepair}
+            onCancel={onTurnBack}
+          />
+        ) : (
+          <CameraRepairMinigame
+            targetCameraLabel={mission.affectedCameras.join(', ')}
+            onSuccess={onCompleteRepair}
+            onCancel={onTurnBack}
+          />
+        ))}
+    </div>
+  );
+};
