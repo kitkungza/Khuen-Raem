@@ -23,6 +23,7 @@ interface Props {
   onDrinkCoffee: () => void;
   onToggleRules: () => void;
   onEnterFieldMission: () => void;
+  onBackToRoom?: () => void;
 }
 
 const HOLD_DURATION_MS = 1150;
@@ -37,6 +38,7 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   onDrinkCoffee,
   onToggleRules,
   onEnterFieldMission,
+  onBackToRoom,
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const onReportPointRef = useRef(onReportPoint);
@@ -81,11 +83,13 @@ export const CctvMonitorScreen: React.FC<Props> = ({
       } else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
         soundManager.playSfx('static');
         onStepCamera(1);
+      } else if (e.key === 'Escape' && onBackToRoom) {
+        onBackToRoom();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [state.rulesOpen, state.pendingJumpscare, onStepCamera]);
+  }, [state.rulesOpen, state.pendingJumpscare, onStepCamera, onBackToRoom]);
 
   const isHolding = holdState !== null;
 
@@ -379,6 +383,15 @@ export const CctvMonitorScreen: React.FC<Props> = ({
         </div>
 
         <div className="desk-actions">
+          {onBackToRoom && (
+            <button
+              type="button"
+              className="btn-desk"
+              onClick={onBackToRoom}
+            >
+              ← กลับห้องยาม [ESC]
+            </button>
+          )}
           <button
             type="button"
             className="btn-desk"
