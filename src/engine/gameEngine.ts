@@ -674,13 +674,19 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'DEV_FORCE_ANOMALY': {
-      const target = action.anomalyId
-        ? getAnomalyById(action.anomalyId)
-        : ANOMALIES.find(
-            (a) =>
-              a.cameraId === action.cameraId &&
-              !state.activeAnomalies.some((act) => act.anomalyId === a.id)
-          ) ?? ANOMALIES.find((a) => a.cameraId === action.cameraId);
+      let target = action.anomalyId ? getAnomalyById(action.anomalyId) : undefined;
+      if (!target) {
+        const camPool = ANOMALIES.filter((a) => a.cameraId === action.cameraId);
+        if (camPool.length > 0) {
+          const currentActive = state.activeAnomalies.find(
+            (act) => act.cameraId === action.cameraId
+          );
+          const currentIndex = currentActive
+            ? camPool.findIndex((a) => a.id === currentActive.anomalyId)
+            : -1;
+          target = camPool[(currentIndex + 1) % camPool.length];
+        }
+      }
 
       if (!target) return state;
       const filtered = state.activeAnomalies.filter(

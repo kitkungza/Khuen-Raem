@@ -248,4 +248,69 @@ describe('khuen-raem gameEngine', () => {
     expect(state.activeMissionId).toBeNull();
     expect(state.completedMissionIds).toContain('mission_f2_breaker');
   });
+
+  it('cycles and resolves real CAM-02 and CAM-03 anomalies inside their hitboxes', () => {
+    let state: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: PREP_END_MINUTE + 20,
+      currentCamera: 'CAM-02',
+    };
+
+    // Cycle CAM-02 anomalies via DEV_FORCE_ANOMALY (first is cam02_door, later reaches cam02_run)
+    state = gameReducer(state, { type: 'DEV_FORCE_ANOMALY', cameraId: 'CAM-02' });
+    expect(state.activeAnomalies[0].anomalyId).toBe('cam02_door');
+
+    const door = getAnomalyById('cam02_door')!;
+    state = gameReducer(state, {
+      type: 'REPORT_AT_POINT',
+      xPct: door.hitbox.x + door.hitbox.w / 2,
+      yPct: door.hitbox.y + door.hitbox.h / 2,
+    });
+    expect(state.activeAnomalies).toHaveLength(0);
+
+    // Explicit video anomaly on CAM-02 (cam02_run)
+    state = gameReducer(state, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-02',
+      anomalyId: 'cam02_run',
+    });
+    const runAnom = getAnomalyById('cam02_run')!;
+    expect(runAnom.videoPath).toBe('/assets/cameras/cam02_run.mp4');
+    state = gameReducer(state, {
+      type: 'REPORT_AT_POINT',
+      xPct: runAnom.hitbox.x + runAnom.hitbox.w / 2,
+      yPct: runAnom.hitbox.y + runAnom.hitbox.h / 2,
+    });
+    expect(state.activeAnomalies).toHaveLength(0);
+
+    // Switch to CAM-03 and resolve real classroom projector & cat anomalies
+    state = gameReducer(state, { type: 'SWITCH_CAMERA', cameraId: 'CAM-03' });
+    state = gameReducer(state, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-03',
+      anomalyId: 'cam03_projecter',
+    });
+    const proj = getAnomalyById('cam03_projecter')!;
+    state = gameReducer(state, {
+      type: 'REPORT_AT_POINT',
+      xPct: proj.hitbox.x + proj.hitbox.w / 2,
+      yPct: proj.hitbox.y + proj.hitbox.h / 2,
+    });
+    expect(state.activeAnomalies).toHaveLength(0);
+
+    state = gameReducer(state, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-03',
+      anomalyId: 'cam03_jumpccat',
+    });
+    const cat = getAnomalyById('cam03_jumpccat')!;
+    expect(cat.onViewSfx).toBe('cat');
+    state = gameReducer(state, {
+      type: 'REPORT_AT_POINT',
+      xPct: cat.hitbox.x + cat.hitbox.w / 2,
+      yPct: cat.hitbox.y + cat.hitbox.h / 2,
+    });
+    expect(state.activeAnomalies).toHaveLength(0);
+  });
 });

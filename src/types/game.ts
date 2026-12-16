@@ -62,6 +62,8 @@ export interface AnomalyDef {
   level: 1 | 2 | 3;
   titleTh: string;
   imagePath: string;
+  videoPath?: string;
+  onViewSfx?: string;
   hitbox: HitboxRect;
   placeholderKind: AnomalyPlaceholderKind;
 }

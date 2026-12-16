@@ -1,7 +1,7 @@
 import { AnomalyDef } from '../types/game';
 
 export const ANOMALIES: AnomalyDef[] = [
-  // CAM-01: ลานใต้อาคาร ชั้น 1
+  // CAM-01: ลานใต้อาคาร ชั้น 1 (Placeholder รอภาพถ่ายจริง)
   {
     id: 'cam01_anom01',
     cameraId: 'CAM-01',
@@ -21,47 +21,195 @@ export const ANOMALIES: AnomalyDef[] = [
     placeholderKind: 'tall_silhouette',
   },
 
-  // CAM-02: ทางเดิน ชั้น 2
+  // CAM-02: ทางเดิน ชั้น 2 (10 Real Anomalies from Chapter01/Cam01)
   {
-    id: 'cam02_anom01',
+    id: 'cam02_door',
     cameraId: 'CAM-02',
     level: 1,
-    titleTh: 'ประตูห้องเรียนแง้มเปิดออก',
-    imagePath: '/assets/cameras/cam02_anom01.jpg',
-    hitbox: { x: 18, y: 32, w: 16, h: 38 },
+    titleTh: 'ประตูบานแรกหน้าทางเดินหายไป / เลื่อนปิดผิดรูป',
+    imagePath: '/assets/cameras/cam02_door.jpg',
+    hitbox: { x: 58, y: 34, w: 14, h: 62 },
     placeholderKind: 'door_ajar',
   },
   {
-    id: 'cam02_anom02',
+    id: 'cam02_red',
+    cameraId: 'CAM-02',
+    level: 1,
+    titleTh: 'ผ้ายันต์แดงแปะเต็มบานประตูทางเดิน',
+    imagePath: '/assets/cameras/cam02_red.jpg',
+    hitbox: { x: 32, y: 28, w: 40, h: 44 },
+    placeholderKind: 'sacred_thread',
+  },
+  {
+    id: 'cam02_sil',
+    cameraId: 'CAM-02',
+    level: 1,
+    titleTh: 'ใยแมงมุมขาวขึงระโยงเต็มโถงทางเดิน',
+    imagePath: '/assets/cameras/cam02_sil.jpg',
+    hitbox: { x: 10, y: 5, w: 80, h: 85 },
+    placeholderKind: 'sacred_thread',
+  },
+  {
+    id: 'cam02_blood',
     cameraId: 'CAM-02',
     level: 2,
-    titleTh: 'รอยเท้าเปียกสีดำเดินหายเข้าไปในทางเดิน',
-    imagePath: '/assets/cameras/cam02_anom02.jpg',
-    hitbox: { x: 40, y: 66, w: 22, h: 24 },
-    placeholderKind: 'wet_footprints',
+    titleTh: 'รอยเลือดลากยาวบนพื้นและถังขยะโผล่หน้าประตู',
+    imagePath: '/assets/cameras/cam02_blood.jpg',
+    hitbox: { x: 25, y: 54, w: 38, h: 44 },
+    placeholderKind: 'dark_stain_door',
+  },
+  {
+    id: 'cam02_home',
+    cameraId: 'CAM-02',
+    level: 2,
+    titleTh: 'ศาลพระภูมิไม้ตั้งขวางทางเดินหน้าห้อง',
+    imagePath: '/assets/cameras/cam02_home.jpg',
+    hitbox: { x: 45, y: 37, w: 17, h: 49 },
+    placeholderKind: 'extra_chair_turned',
+  },
+  {
+    id: 'cam02_hand',
+    cameraId: 'CAM-02',
+    level: 2,
+    titleTh: 'มือซีดโผล่จับขอบบานประตูจากด้านใน',
+    imagePath: '/assets/cameras/cam02_hand.jpg',
+    hitbox: { x: 61, y: 65, w: 13, h: 20 },
+    placeholderKind: 'pale_hand',
+  },
+  {
+    id: 'cam02_stand',
+    cameraId: 'CAM-02',
+    level: 3,
+    titleTh: 'หญิงชุดขาวเปื้อนเลือดยืนนิ่งกลางทางเดิน',
+    imagePath: '/assets/cameras/cam02_stand.jpg',
+    hitbox: { x: 37, y: 33, w: 13, h: 56 },
+    placeholderKind: 'tall_silhouette',
+  },
+  {
+    id: 'cam02_onefream',
+    cameraId: 'CAM-02',
+    level: 3,
+    titleTh: 'ร่างชุดข้าราชการไร้หัวก้มกราบศาลกลางทางเดิน',
+    imagePath: '/assets/cameras/cam02_onefream.jpg',
+    hitbox: { x: 39, y: 40, w: 22, h: 46 },
+    placeholderKind: 'crouching_desk',
+  },
+  {
+    id: 'cam02_jump01',
+    cameraId: 'CAM-02',
+    level: 3,
+    titleTh: 'ใบหน้าหญิงสยองโผล่ประชิดหน้าเลนส์กล้อง',
+    imagePath: '/assets/cameras/cam02_jump01.jpg',
+    onViewSfx: 'jump01',
+    hitbox: { x: 16, y: 4, w: 68, h: 92 },
+    placeholderKind: 'figure_near_lens',
+  },
+  {
+    id: 'cam02_run',
+    cameraId: 'CAM-02',
+    level: 3,
+    titleTh: 'บางอย่างกำลังวิ่งพุ่งเข้ามาตามทางเดิน!',
+    imagePath: '/assets/cameras/cam02_stand.jpg',
+    videoPath: '/assets/cameras/cam02_run.mp4',
+    hitbox: { x: 20, y: 18, w: 56, h: 74 },
+    placeholderKind: 'tall_silhouette',
   },
 
-  // CAM-03: ห้องเรียน 1 ชั้น 2
+  // CAM-03: ห้องเรียน 1 ชั้น 2 (10 Real Anomalies from Chapter01/Cam02)
   {
-    id: 'cam03_anom01',
+    id: 'cam03_projecter',
     cameraId: 'CAM-03',
     level: 1,
-    titleTh: 'ข้อความ "อย่ามองกล้อง" บนกระดานไวท์บอร์ด',
-    imagePath: '/assets/cameras/cam03_anom01.jpg',
-    hitbox: { x: 28, y: 22, w: 42, h: 24 },
+    titleTh: 'เครื่องโปรเจกเตอร์บนเพดานหายไป',
+    imagePath: '/assets/cameras/cam03_projecter.jpg',
+    hitbox: { x: 38, y: 6, w: 14, h: 16 },
+    placeholderKind: 'extra_chair_turned',
+  },
+  {
+    id: 'cam03_com',
+    cameraId: 'CAM-03',
+    level: 1,
+    titleTh: 'หน้าจอคอมพิวเตอร์ตัวหนึ่งเปิดสว่างขึ้นมาเอง',
+    imagePath: '/assets/cameras/cam03_com.jpg',
+    hitbox: { x: 15, y: 46, w: 14, h: 18 },
+    placeholderKind: 'red_monitors',
+  },
+  {
+    id: 'cam03_coms',
+    cameraId: 'CAM-03',
+    level: 1,
+    titleTh: 'หน้าจอคอมพิวเตอร์ทั้งหมดในห้องหายไป',
+    imagePath: '/assets/cameras/cam03_coms.jpg',
+    hitbox: { x: 10, y: 40, w: 82, h: 50 },
+    placeholderKind: 'red_monitors',
+  },
+  {
+    id: 'cam03_jumpccat',
+    cameraId: 'CAM-03',
+    level: 1,
+    titleTh: 'แมวดำกระโดดขึ้นมาจ้องชิดเลนส์กล้อง',
+    imagePath: '/assets/cameras/cam03_jumpccat.jpg',
+    onViewSfx: 'cat',
+    hitbox: { x: 8, y: 12, w: 84, h: 82 },
+    placeholderKind: 'glowing_eyes',
+  },
+  {
+    id: 'cam03_blood',
+    cameraId: 'CAM-03',
+    level: 2,
+    titleTh: 'ข้อความเลือด "มึงดูอะไร" และรอยมือบนผนังห้อง',
+    imagePath: '/assets/cameras/cam03_blood.jpg',
+    hitbox: { x: 4, y: 10, w: 62, h: 80 },
     placeholderKind: 'whiteboard_text',
   },
   {
-    id: 'cam03_anom02',
+    id: 'cam03_ghost01',
+    cameraId: 'CAM-03',
+    level: 2,
+    titleTh: 'ร่างชุดขาวห้อยหัวลงมาจากเพดานมุมห้อง',
+    imagePath: '/assets/cameras/cam03_ghost01.jpg',
+    hitbox: { x: 78, y: 1, w: 13, h: 30 },
+    placeholderKind: 'shadow_figure',
+  },
+  {
+    id: 'cam03_teacher',
     cameraId: 'CAM-03',
     level: 3,
-    titleTh: 'คนนั่งฟุบหน้าอยู่โต๊ะแถวหลัง',
-    imagePath: '/assets/cameras/cam03_anom02.jpg',
-    hitbox: { x: 60, y: 52, w: 18, h: 26 },
+    titleTh: 'ร่างครูไร้หัวยืนตรงอยู่หลังแถวโต๊ะคอม',
+    imagePath: '/assets/cameras/cam03_teacher.jpg',
+    hitbox: { x: 47, y: 32, w: 13, h: 32 },
+    placeholderKind: 'tall_silhouette',
+  },
+  {
+    id: 'cam03_head',
+    cameraId: 'CAM-03',
+    level: 3,
+    titleTh: 'ศีรษะหญิงสาวเปื้อนเลือดวางจ้องบนโต๊ะหน้าสุด',
+    imagePath: '/assets/cameras/cam03_head.jpg',
+    hitbox: { x: 25, y: 68, w: 28, h: 28 },
     placeholderKind: 'crouching_desk',
   },
+  {
+    id: 'cam03_ghost02',
+    cameraId: 'CAM-03',
+    level: 3,
+    titleTh: 'นักศึกษาเต็มห้องหันหน้ามาจ้องกล้องพร้อมกัน',
+    imagePath: '/assets/cameras/cam03_ghost02.jpg',
+    hitbox: { x: 4, y: 40, w: 92, h: 56 },
+    placeholderKind: 'crouching_desk',
+  },
+  {
+    id: 'cam03_jump01',
+    cameraId: 'CAM-03',
+    level: 3,
+    titleTh: 'ใบหน้าสยองโผล่ยิ้มแสยะเต็มหน้าจอกล้อง',
+    imagePath: '/assets/cameras/cam03_jump01.jpg',
+    onViewSfx: 'jump01',
+    hitbox: { x: 16, y: 4, w: 72, h: 92 },
+    placeholderKind: 'figure_near_lens',
+  },
 
-  // CAM-04: ห้องเรียน 2 ชั้น 2
+  // CAM-04: ห้องเรียน 2 ชั้น 2 (Placeholder รอภาพถ่ายจริง)
   {
     id: 'cam04_anom01',
     cameraId: 'CAM-04',
@@ -81,7 +229,7 @@ export const ANOMALIES: AnomalyDef[] = [
     placeholderKind: 'pale_hand',
   },
 
-  // CAM-05: ทางเดิน ชั้น 3
+  // CAM-05: ทางเดิน ชั้น 3 (Placeholder รอภาพถ่ายจริง)
   {
     id: 'cam05_anom01',
     cameraId: 'CAM-05',
@@ -101,7 +249,7 @@ export const ANOMALIES: AnomalyDef[] = [
     placeholderKind: 'sacred_thread',
   },
 
-  // CAM-06: ทางเดิน ชั้น 4
+  // CAM-06: ทางเดิน ชั้น 4 (Placeholder รอภาพถ่ายจริง)
   {
     id: 'cam06_anom01',
     cameraId: 'CAM-06',
@@ -121,7 +269,7 @@ export const ANOMALIES: AnomalyDef[] = [
     placeholderKind: 'glowing_eyes',
   },
 
-  // CAM-07: ห้องประชุมใหญ่ ชั้น 5
+  // CAM-07: ห้องประชุมใหญ่ ชั้น 5 (Placeholder รอภาพถ่ายจริง)
   {
     id: 'cam07_anom01',
     cameraId: 'CAM-07',

@@ -306,11 +306,29 @@ export const PlaceholderCameraScene: React.FC<Props> = ({
   activeAnomaly,
 }) => {
   const imageSrc = activeAnomaly ? activeAnomaly.imagePath : camera.normalImagePath;
+  const videoSrc = activeAnomaly?.videoPath;
   const [imgFailed, setImgFailed] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
-  }, [imageSrc]);
+    setVideoFailed(false);
+  }, [imageSrc, videoSrc]);
+
+  if (videoSrc && !videoFailed) {
+    return (
+      <video
+        key={videoSrc}
+        src={videoSrc}
+        className="cctv-scene-img"
+        autoPlay
+        loop
+        muted
+        playsInline
+        onError={() => setVideoFailed(true)}
+      />
+    );
+  }
 
   if (!imgFailed) {
     return (

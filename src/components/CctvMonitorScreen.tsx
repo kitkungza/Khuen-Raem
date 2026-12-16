@@ -8,6 +8,7 @@ import {
   MAX_IGNORED_ROUNDS,
   PREP_END_MINUTE,
 } from '../engine/gameEngine';
+import { AudioKey } from '../data/mediaManifest';
 import { soundManager } from '../engine/soundManager';
 import { CameraId, GameState, HitboxRect } from '../types/game';
 import { PlaceholderCameraScene } from './PlaceholderCameraScene';
@@ -23,6 +24,7 @@ interface Props {
   onDrinkCoffee: () => void;
   onToggleRules: () => void;
   onEnterFieldMission: () => void;
+  onBackToRoom?: () => void;
 }
 
 const HOLD_DURATION_MS = 1150;
@@ -37,10 +39,12 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   onDrinkCoffee,
   onToggleRules,
   onEnterFieldMission,
+  onBackToRoom,
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const onReportPointRef = useRef(onReportPoint);
   onReportPointRef.current = onReportPoint;
+  const lastViewedScareRef = useRef<string | null>(null);
 
   const [switchFlashKey, setSwitchFlashKey] = useState(0);
   const [holdState, setHoldState] = useState<{
@@ -71,6 +75,18 @@ export const CctvMonitorScreen: React.FC<Props> = ({
     setHoldState(null);
   }, [state.currentCamera]);
 
+  // Trigger optional on-view SFX once when opening an anomaly like jump01 / cat
+  useEffect(() => {
+    if (isBroken || state.rulesOpen || !activeAnomalyDef?.onViewSfx) {
+      lastViewedScareRef.current = null;
+      return;
+    }
+    const viewKey = `${state.currentCamera}:${activeAnomalyDef.id}`;
+    if (lastViewedScareRef.current === viewKey) return;
+    lastViewedScareRef.current = viewKey;
+    soundManager.playSfx(activeAnomalyDef.onViewSfx as AudioKey);
+  }, [isBroken, state.rulesOpen, state.currentCamera, activeAnomalyDef]);
+
   // Keyboard shortcuts: A/D or ArrowLeft/ArrowRight
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -81,11 +97,13 @@ export const CctvMonitorScreen: React.FC<Props> = ({
       } else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
         soundManager.playSfx('static');
         onStepCamera(1);
+      } else if (e.key === 'Escape' && onBackToRoom) {
+        onBackToRoom();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [state.rulesOpen, state.pendingJumpscare, onStepCamera]);
+  }, [state.rulesOpen, state.pendingJumpscare, onStepCamera, onBackToRoom]);
 
   const isHolding = holdState !== null;
 
@@ -212,22 +230,70 @@ export const CctvMonitorScreen: React.FC<Props> = ({
         </div>
 
         {/* Main Camera Feed */}
-        <div
-          ref={viewportRef}
-          className="cctv-viewport"
-          onPointerDown={handleViewportPointerDown}
-          onPointerMove={handleViewportPointerMove}
-          onPointerUp={handleViewportPointerUp}
-          onPointerLeave={() => {
-            holdCoordsRef.current = null;
-            setHoldState(null);
-            setDevDragStart(null);
-          }}
-        >
-          <PlaceholderCameraScene
-            camera={currentCam}
-            activeAnomaly={!isBroken ? activeAnomalyDef : undefined}
-          />
+        <div className="cctv-viewport">
+          <div
+            ref={viewportRef}
+            className="cctv-feed-stage"
+            onPointerDown={handleViewportPointerDown}
+            onPointerMove={handleViewportPointerMove}
+            onPointerUp={handleViewportPointerUp}
+            onPointerLeave={() => {
+              holdCoordsRef.current = null;
+              setHoldState(null);
+              setDevDragStart(null);
+            }}
+          >
+            <PlaceholderCameraScene
+              camera={currentCam}
+              activeAnomaly={!isBroken ? activeAnomalyDef : undefined}
+            />
+
+            {/* Hold-to-report progress ring */}
+            {holdState && (
+              <svg
+                className="hold-reticle"
+                style={{ left: `${holdState.xPct}%`, top: `${holdState.yPct}%` }}
+                viewBox="0 0 64 64"
+              >
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="rgba(7,10,8,0.45)"
+                  stroke="rgba(212,221,214,0.3)"
+                  strokeWidth="4"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="none"
+                  stroke="#d62828"
+                  strokeWidth="4"
+                  strokeDasharray={163.36}
+                  strokeDashoffset={163.36 * (1 - holdState.progress)}
+                  transform="rotate(-90 32 32)"
+                />
+                <circle cx="32" cy="32" r="3" fill="#e09f3e" />
+              </svg>
+            )}
+
+            {devDrawEnabled && (
+              <div className="dev-draw-layer">
+                {devPreviewRect && (
+                  <div
+                    className="dev-draw-rect"
+                    style={{
+                      left: `${devPreviewRect.x}%`,
+                      top: `${devPreviewRect.y}%`,
+                      width: `${devPreviewRect.w}%`,
+                      height: `${devPreviewRect.h}%`,
+                    }}
+                  />
+                )}
+              </div>
+            )}
+          </div>
 
           {isBroken && (
             <div className="cctv-no-signal">
@@ -250,52 +316,6 @@ export const CctvMonitorScreen: React.FC<Props> = ({
 
           {state.feedbackText && (
             <div className="cctv-feedback-toast">{state.feedbackText}</div>
-          )}
-
-          {/* Hold-to-report progress ring */}
-          {holdState && (
-            <svg
-              className="hold-reticle"
-              style={{ left: `${holdState.xPct}%`, top: `${holdState.yPct}%` }}
-              viewBox="0 0 64 64"
-            >
-              <circle
-                cx="32"
-                cy="32"
-                r="26"
-                fill="rgba(7,10,8,0.45)"
-                stroke="rgba(212,221,214,0.3)"
-                strokeWidth="4"
-              />
-              <circle
-                cx="32"
-                cy="32"
-                r="26"
-                fill="none"
-                stroke="#d62828"
-                strokeWidth="4"
-                strokeDasharray={163.36}
-                strokeDashoffset={163.36 * (1 - holdState.progress)}
-                transform="rotate(-90 32 32)"
-              />
-              <circle cx="32" cy="32" r="3" fill="#e09f3e" />
-            </svg>
-          )}
-
-          {devDrawEnabled && (
-            <div className="dev-draw-layer">
-              {devPreviewRect && (
-                <div
-                  className="dev-draw-rect"
-                  style={{
-                    left: `${devPreviewRect.x}%`,
-                    top: `${devPreviewRect.y}%`,
-                    width: `${devPreviewRect.w}%`,
-                    height: `${devPreviewRect.h}%`,
-                  }}
-                />
-              )}
-            </div>
           )}
 
           <div key={switchFlashKey} className="crt-switch-flash" />
@@ -408,6 +428,15 @@ export const CctvMonitorScreen: React.FC<Props> = ({
         </div>
 
         <div className="desk-actions">
+          {onBackToRoom && (
+            <button
+              type="button"
+              className="btn-desk"
+              onClick={onBackToRoom}
+            >
+              ← กลับห้องยาม [ESC]
+            </button>
+          )}
           <button
             type="button"
             className="btn-desk"

@@ -2,6 +2,7 @@ import React, { useEffect, useReducer, useRef, useState } from 'react';
 import { CctvMonitorScreen } from './components/CctvMonitorScreen';
 import { DevHitboxOverlay } from './components/DevHitboxOverlay';
 import { FieldExplorationScreen } from './components/FieldExplorationScreen';
+import { GuardRoomScreen } from './components/GuardRoomScreen';
 import { JumpscareOverlay } from './components/JumpscareOverlay';
 import { RulesPaperModal } from './components/RulesPaperModal';
 import { TitleScreen } from './components/TitleScreen';
@@ -16,6 +17,7 @@ export const App: React.FC = () => {
   const [fastClock, setFastClock] = useState(false);
   const [drawHitboxMode, setDrawHitboxMode] = useState(false);
   const [lastHitbox, setLastHitbox] = useState<HitboxRect | null>(null);
+  const [inMonitorView, setInMonitorView] = useState(false);
 
   const isDevMode =
     typeof window !== 'undefined' &&
@@ -72,10 +74,13 @@ export const App: React.FC = () => {
     prevIgnoreWarnRef.current = state.ignoreWarningActive;
   }, [state.ignoreWarningActive]);
 
-  // Reset dev draw mode whenever returning to title or intro
+  // Reset dev draw mode and monitor zoom when leaving CCTV screen
   useEffect(() => {
     if (state.screen === 'title' || state.screen === 'intro_video') {
       setDrawHitboxMode(false);
+    }
+    if (state.screen !== 'cctv') {
+      setInMonitorView(false);
     }
   }, [state.screen]);
 
@@ -134,26 +139,37 @@ export const App: React.FC = () => {
 
       {state.screen === 'cctv' && (
         <>
-          <CctvMonitorScreen
-            state={state}
-            devDrawEnabled={isDevMode && drawHitboxMode}
-            onDrawnHitbox={(rect) => {
-              setLastHitbox(rect);
-              setDrawHitboxMode(false);
-            }}
-            onSwitchCamera={(cameraId) =>
-              dispatch({ type: 'SWITCH_CAMERA', cameraId })
-            }
-            onStepCamera={(direction) =>
-              dispatch({ type: 'STEP_CAMERA', direction })
-            }
-            onReportPoint={(xPct, yPct) =>
-              dispatch({ type: 'REPORT_AT_POINT', xPct, yPct })
-            }
-            onDrinkCoffee={() => dispatch({ type: 'DRINK_COFFEE' })}
-            onToggleRules={() => dispatch({ type: 'TOGGLE_RULES_MODAL' })}
-            onEnterFieldMission={() => dispatch({ type: 'ENTER_FIELD_MISSION' })}
-          />
+          {inMonitorView ? (
+            <CctvMonitorScreen
+              state={state}
+              devDrawEnabled={isDevMode && drawHitboxMode}
+              onDrawnHitbox={(rect) => {
+                setLastHitbox(rect);
+                setDrawHitboxMode(false);
+              }}
+              onSwitchCamera={(cameraId) =>
+                dispatch({ type: 'SWITCH_CAMERA', cameraId })
+              }
+              onStepCamera={(direction) =>
+                dispatch({ type: 'STEP_CAMERA', direction })
+              }
+              onReportPoint={(xPct, yPct) =>
+                dispatch({ type: 'REPORT_AT_POINT', xPct, yPct })
+              }
+              onDrinkCoffee={() => dispatch({ type: 'DRINK_COFFEE' })}
+              onToggleRules={() => dispatch({ type: 'TOGGLE_RULES_MODAL' })}
+              onEnterFieldMission={() => dispatch({ type: 'ENTER_FIELD_MISSION' })}
+              onBackToRoom={() => setInMonitorView(false)}
+            />
+          ) : (
+            <GuardRoomScreen
+              state={state}
+              onOpenMonitor={() => setInMonitorView(true)}
+              onDrinkCoffee={() => dispatch({ type: 'DRINK_COFFEE' })}
+              onOpenRules={() => dispatch({ type: 'TOGGLE_RULES_MODAL', open: true })}
+              onEnterFieldMission={() => dispatch({ type: 'ENTER_FIELD_MISSION' })}
+            />
+          )}
 
           {state.rulesOpen && (
             <RulesPaperModal

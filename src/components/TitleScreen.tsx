@@ -17,7 +17,7 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
   );
 
-  const cam1 = getCameraById('CAM-01');
+  const titleCam = getCameraById('CAM-02');
 
   const handleVolumeChange = (key: keyof AudioSettings, value: number) => {
     const next = { ...volumes, [key]: value };
@@ -49,7 +49,7 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
   return (
     <div className="title-screen">
       <div className="title-bg">
-        <PlaceholderCameraScene camera={cam1} />
+        <PlaceholderCameraScene camera={titleCam} />
       </div>
       <div className="crt-tracking-bar" />
       <div className="crt-layer-scanlines" />
@@ -60,7 +60,7 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
       <div className="title-dvr-topbar">
         <span className="title-rec-badge">
           <span className="rec-dot" />
-          REC // CH-01 อาคาร 6
+          REC // CH-02 ทางเดิน ชั้น 2 อาคาร 6
         </span>
         <span>DVR-TH2004 // วิทยาลัยอาชีวศึกษา (7 CAMERAS)</span>
       </div>

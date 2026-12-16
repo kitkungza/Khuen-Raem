@@ -10,6 +10,8 @@ class SoundManager {
   private ambientGain: GainNode | null = null;
   private ambientRunning = false;
 
+  private heartbeatEl: HTMLAudioElement | null = null;
+  private heartbeatSrc: string | null = null;
   private heartbeatTimer: number | null = null;
   private heartbeatLevel: 0 | 1 | 2 | 3 = 0;
 
@@ -45,6 +47,9 @@ class SoundManager {
     this.volumes = { ...this.volumes, ...next };
     if (this.ambientEl) {
       this.ambientEl.volume = this.volumes.master * this.volumes.ambient;
+    }
+    if (this.heartbeatEl) {
+      this.heartbeatEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.72);
     }
     if (this.ambientGain && this.ctx) {
       this.ambientGain.gain.setTargetAtTime(
@@ -129,13 +134,30 @@ class SoundManager {
       window.clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
+    if (this.heartbeatEl) {
+      this.heartbeatEl.pause();
+    }
     if (level === 0 || typeof window === 'undefined') return;
 
-    const intervalMs = level === 3 ? 480 : level === 2 ? 700 : 960;
-    this.playHeartbeatThump();
-    this.heartbeatTimer = window.setInterval(() => {
+    const targetSrc = level >= 2 ? AUDIO_PATHS.heartbeatFast : AUDIO_PATHS.heartbeat;
+    const startSynthFallback = () => {
+      if (this.heartbeatLevel !== level || this.heartbeatTimer !== null) return;
+      const intervalMs = level === 3 ? 480 : level === 2 ? 700 : 960;
       this.playHeartbeatThump();
-    }, intervalMs);
+      this.heartbeatTimer = window.setInterval(() => {
+        this.playHeartbeatThump();
+      }, intervalMs);
+    };
+
+    if (!this.heartbeatEl || this.heartbeatSrc !== targetSrc) {
+      const el = new Audio(targetSrc);
+      el.loop = true;
+      el.onerror = startSynthFallback;
+      this.heartbeatEl = el;
+      this.heartbeatSrc = targetSrc;
+    }
+    this.heartbeatEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.72);
+    this.heartbeatEl.play().catch(startSynthFallback);
   }
 
   private playHeartbeatThump(): void {
@@ -194,11 +216,17 @@ class SoundManager {
         this.playTone(ctx, 340, 520, 0.18, 'sine', vol * 0.2);
       } else if (key === 'alert') {
         this.playTone(ctx, 520, 460, 0.22, 'sawtooth', vol * 0.22);
-      } else if (key === 'heartbeat') {
+      } else if (key === 'heartbeat' || key === 'heartbeatFast') {
         this.playHeartbeatThump();
-      } else if (key === 'jumpscare') {
+      } else if (key === 'jumpscare' || key === 'jump01') {
         this.playTone(ctx, 180, 780, 0.75, 'sawtooth', Math.min(0.65, vol * 0.6));
         this.playNoiseBurst(ctx, 0.75, Math.min(0.55, vol * 0.5), 3200);
+      } else if (key === 'tvNoise') {
+        this.playNoiseBurst(ctx, 0.28, vol * 0.25, 1800);
+      } else if (key === 'knock') {
+        this.playTone(ctx, 140, 65, 0.12, 'triangle', vol * 0.45);
+      } else if (key === 'cat') {
+        this.playTone(ctx, 720, 480, 0.28, 'sawtooth', vol * 0.35);
       }
     } catch {
       // ignore synth error
