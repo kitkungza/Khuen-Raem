@@ -157,14 +157,14 @@ export const RulesPaperModal: React.FC<Props> = ({ isIntro, onClose }) => {
           <div className="rules-liability">
             หมายเหตุท้ายสัญญา: “{RULES_PAPER_CONTENT.liabilityFooter}”
           </div>
-
-          <div className="rules-actions">
-            <button type="button" className="btn-paper-accept" onClick={onClose}>
-              {isIntro ? 'รับทราบและเริ่มตรวจกล้อง (23:30 น.)' : 'พับเก็บกระดาษ [TAB]'}
-            </button>
-          </div>
         </div>
       </article>
+
+      <div className="rules-actions">
+        <button type="button" className="btn-paper-accept" onClick={onClose}>
+          {isIntro ? 'เริ่มงาน' : 'พับเก็บกระดาษ [TAB]'}
+        </button>
+      </div>
     </div>
   );
 };
