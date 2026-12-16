@@ -1,25 +1,24 @@
 import { AUDIO_PATHS, AudioKey } from '../data/mediaManifest';
 import { AudioSettings } from '../types/game';
 
-const AMBIENT_GAIN_FACTOR = 0.32;
+const AMBIENT_HUM_FACTOR = 0.48;
+const AMBIENT_STATIC_BED_FACTOR = 0.16;
 
 const SFX_GAIN_SCALE: Partial<Record<AudioKey, number>> = {
-  static: 0.2,
-  tvNoise: 0.22,
-  alert: 0.55,
-  footstep: 0.65,
-  jumpscare: 0.75,
-  jump01: 0.75,
+  static: 0.42,
+  tvNoise: 0.34,
+  alert: 0.6,
+  footstep: 0.7,
+  jumpscare: 0.8,
+  jump01: 0.8,
 };
 
 class SoundManager {
   private ctx: AudioContext | null = null;
-  private volumes: AudioSettings = { master: 0.75, sfx: 0.85, ambient: 0.38 };
+  private volumes: AudioSettings = { master: 0.75, sfx: 0.8, ambient: 0.5 };
 
   private ambientEl: HTMLAudioElement | null = null;
-  private ambientSourceNode: MediaElementAudioSourceNode | null = null;
-  private ambientFilterNode: BiquadFilterNode | null = null;
-  private ambientMediaGain: GainNode | null = null;
+  private ambientNoiseEl: HTMLAudioElement | null = null;
   private ambientOsc: OscillatorNode | null = null;
   private ambientGain: GainNode | null = null;
   private ambientRunning = false;
@@ -31,7 +30,11 @@ class SoundManager {
 
   private decodedBuffers = new Map<AudioKey, AudioBuffer>();
   private pendingDecodes = new Map<AudioKey, Promise<AudioBuffer | null>>();
-  private activeStaticSource: AudioBufferSourceNode | null = null;
+  private activeSwitchSources: AudioBufferSourceNode[] = [];
+  private activeFallbackSwitchEls: {
+    el: HTMLAudioElement;
+    timerId: number;
+  }[] = [];
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -56,8 +59,8 @@ class SoundManager {
   public unlock(): void {
     const ctx = this.ensureContext();
     if (ctx) {
-      // Pre-warm static buffer on first gesture for instant soft switching
       void this.loadAudioBuffer('static', ctx);
+      void this.loadAudioBuffer('tvNoise', ctx);
     }
   }
 
@@ -67,24 +70,20 @@ class SoundManager {
 
   public setVolumes(next: Partial<AudioSettings>): void {
     this.volumes = { ...this.volumes, ...next };
-    const ambientGainValue = this.volumes.master * this.volumes.ambient * AMBIENT_GAIN_FACTOR;
+    const ambBase = this.volumes.master * this.volumes.ambient;
 
-    if (this.ambientMediaGain && this.ctx) {
-      this.ambientMediaGain.gain.setTargetAtTime(
-        ambientGainValue,
-        this.ctx.currentTime,
-        0.08
-      );
-    } else if (this.ambientEl) {
-      this.ambientEl.volume = Math.min(1, this.volumes.master * this.volumes.ambient * 0.28);
+    if (this.ambientEl) {
+      this.ambientEl.volume = Math.min(1, ambBase * AMBIENT_HUM_FACTOR);
     }
-
+    if (this.ambientNoiseEl) {
+      this.ambientNoiseEl.volume = Math.min(1, ambBase * AMBIENT_STATIC_BED_FACTOR);
+    }
     if (this.heartbeatEl) {
       this.heartbeatEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.72);
     }
     if (this.ambientGain && this.ctx) {
       this.ambientGain.gain.setTargetAtTime(
-        this.volumes.master * this.volumes.ambient * 0.04,
+        ambBase * 0.05,
         this.ctx.currentTime,
         0.1
       );
@@ -99,6 +98,9 @@ class SoundManager {
       if (this.ambientEl) {
         this.ambientEl.pause();
       }
+      if (this.ambientNoiseEl) {
+        this.ambientNoiseEl.pause();
+      }
       if (this.ambientOsc) {
         try {
           this.ambientOsc.stop();
@@ -111,9 +113,9 @@ class SoundManager {
       return;
     }
 
-    const ctx = this.ensureContext();
+    const ambBase = this.volumes.master * this.volumes.ambient;
 
-    // Try real ambient MP3 first through a warm low-pass filter; fallback to soft 58Hz hum
+    // 1. Primary CCTV room hum (CCTVsound.mp3)
     if (!this.ambientEl) {
       const el = new Audio(AUDIO_PATHS.ambient);
       el.loop = true;
@@ -124,46 +126,21 @@ class SoundManager {
       };
       this.ambientEl = el;
     }
-
-    if (ctx && !this.ambientSourceNode) {
-      try {
-        const src = ctx.createMediaElementSource(this.ambientEl);
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 1500;
-        filter.Q.value = 0.55;
-
-        const gain = ctx.createGain();
-        gain.gain.value = this.volumes.master * this.volumes.ambient * AMBIENT_GAIN_FACTOR;
-
-        src.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-
-        this.ambientSourceNode = src;
-        this.ambientFilterNode = filter;
-        this.ambientMediaGain = gain;
-        this.ambientEl.volume = 1;
-      } catch {
-        this.ambientEl.volume = Math.min(1, this.volumes.master * this.volumes.ambient * 0.28);
-      }
-    } else if (this.ambientMediaGain && ctx) {
-      this.ambientMediaGain.gain.setTargetAtTime(
-        this.volumes.master * this.volumes.ambient * AMBIENT_GAIN_FACTOR,
-        ctx.currentTime,
-        0.08
-      );
-    } else {
-      this.ambientEl.volume = Math.min(1, this.volumes.master * this.volumes.ambient * 0.28);
-    }
-
-    void this.ambientFilterNode;
-
+    this.ambientEl.volume = Math.min(1, ambBase * AMBIENT_HUM_FACTOR);
     this.ambientEl.play().catch(() => {
       if (this.ambientRunning) {
         this.startSynthAmbient();
       }
     });
+
+    // 2. Soft CRT static bed (TVnoise.mp3) blended gently underneath
+    if (!this.ambientNoiseEl) {
+      const noiseEl = new Audio(AUDIO_PATHS.tvNoise);
+      noiseEl.loop = true;
+      this.ambientNoiseEl = noiseEl;
+    }
+    this.ambientNoiseEl.volume = Math.min(1, ambBase * AMBIENT_STATIC_BED_FACTOR);
+    this.ambientNoiseEl.play().catch(() => undefined);
   }
 
   private startSynthAmbient(): void {
@@ -177,9 +154,9 @@ class SoundManager {
       osc.type = 'sawtooth';
       osc.frequency.value = 58;
       filter.type = 'lowpass';
-      filter.frequency.value = 130;
+      filter.frequency.value = 140;
 
-      gain.gain.value = this.volumes.master * this.volumes.ambient * 0.04;
+      gain.gain.value = this.volumes.master * this.volumes.ambient * 0.05;
 
       osc.connect(filter);
       filter.connect(gain);
@@ -229,7 +206,7 @@ class SoundManager {
   private playHeartbeatThump(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
-    const vol = this.volumes.master * this.volumes.sfx * 0.35;
+    const vol = this.volumes.master * this.volumes.sfx * 0.36;
     if (vol <= 0.005) return;
 
     const now = ctx.currentTime;
@@ -277,70 +254,145 @@ class SoundManager {
     return promise;
   }
 
-  private playFilteredStaticBurst(key: AudioKey, rawVol: number): void {
+  private stopActiveStaticLayers(): void {
+    for (const src of this.activeSwitchSources) {
+      try {
+        src.stop();
+      } catch {
+        // ignore
+      }
+    }
+    this.activeSwitchSources = [];
+
+    for (const entry of this.activeFallbackSwitchEls) {
+      window.clearInterval(entry.timerId);
+      try {
+        entry.el.pause();
+        entry.el.currentTime = 0;
+      } catch {
+        // ignore
+      }
+    }
+    this.activeFallbackSwitchEls = [];
+  }
+
+  private playBufferLayer(
+    ctx: AudioContext,
+    buffer: AudioBuffer,
+    peakGain: number,
+    durationSec: number,
+    fadeOutSec: number,
+    cutoffHz: number
+  ): void {
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = cutoffHz;
+    filter.Q.value = 0.5;
+
+    const gain = ctx.createGain();
+    const fadeStart = Math.max(now + 0.03, now + durationSec - fadeOutSec);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(Math.max(0.005, peakGain), now + 0.02);
+    gain.gain.setValueAtTime(Math.max(0.005, peakGain), fadeStart);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    src.onended = () => {
+      this.activeSwitchSources = this.activeSwitchSources.filter((item) => item !== src);
+    };
+
+    this.activeSwitchSources.push(src);
+    src.start(now, 0, Math.min(buffer.duration, durationSec + 0.03));
+  }
+
+  private playFallbackElementBurst(key: AudioKey, startVol: number, durationMs: number): void {
+    const el = new Audio(AUDIO_PATHS[key]);
+    el.volume = Math.min(1, startVol);
+    const stepMs = 45;
+    const steps = Math.max(1, Math.floor(durationMs / stepMs));
+    let tick = 0;
+
+    const timerId = window.setInterval(() => {
+      tick += 1;
+      const ratio = Math.max(0, 1 - tick / steps);
+      el.volume = Math.min(1, startVol * ratio);
+      if (tick >= steps) {
+        window.clearInterval(timerId);
+        el.pause();
+        this.activeFallbackSwitchEls = this.activeFallbackSwitchEls.filter(
+          (item) => item.el !== el
+        );
+      }
+    }, stepMs);
+
+    this.activeFallbackSwitchEls.push({ el, timerId });
+    el.onerror = () => {
+      window.clearInterval(timerId);
+      this.playSynthSfx(key, startVol);
+    };
+    el.play().catch(() => {
+      window.clearInterval(timerId);
+      this.playSynthSfx(key, startVol);
+    });
+  }
+
+  private playBlendedStatic(rawVol: number): void {
+    this.stopActiveStaticLayers();
+
     const ctx = this.ensureContext();
-    const scaledVol = Math.min(1, rawVol * (SFX_GAIN_SCALE[key] ?? 0.2));
-    if (!ctx) {
-      this.playSynthSfx(key, rawVol);
+    const glitchBuf = this.decodedBuffers.get('static');
+    const noiseBuf = this.decodedBuffers.get('tvNoise');
+
+    if (ctx && ctx.state === 'running' && glitchBuf && noiseBuf) {
+      this.playBufferLayer(ctx, glitchBuf, Math.min(1, rawVol * 0.42), 0.45, 0.18, 3600);
+      this.playBufferLayer(ctx, noiseBuf, Math.min(1, rawVol * 0.24), 0.36, 0.16, 3400);
       return;
     }
 
-    const burstDuration = key === 'tvNoise' ? 0.36 : 0.26;
+    // Immediate guaranteed-audible blended HTMLAudio fallback while buffers decode
+    if (ctx) {
+      void this.loadAudioBuffer('static', ctx);
+      void this.loadAudioBuffer('tvNoise', ctx);
+    }
+    this.playFallbackElementBurst('static', rawVol * 0.34, 450);
+    this.playFallbackElementBurst('tvNoise', rawVol * 0.18, 380);
+  }
 
-    void this.loadAudioBuffer(key, ctx).then((buffer) => {
-      if (!buffer) {
-        this.playSynthSfx(key, rawVol);
-        return;
-      }
+  private playSoftTvNoise(rawVol: number): void {
+    this.stopActiveStaticLayers();
 
-      if (this.activeStaticSource) {
-        try {
-          this.activeStaticSource.stop();
-        } catch {
-          // ignore if already ended
-        }
-        this.activeStaticSource = null;
-      }
+    const ctx = this.ensureContext();
+    const noiseBuf = this.decodedBuffers.get('tvNoise');
+    const targetVol = Math.min(1, rawVol * (SFX_GAIN_SCALE.tvNoise ?? 0.34));
 
-      try {
-        const now = ctx.currentTime;
-        const src = ctx.createBufferSource();
-        src.buffer = buffer;
+    if (ctx && ctx.state === 'running' && noiseBuf) {
+      this.playBufferLayer(ctx, noiseBuf, targetVol, 0.42, 0.18, 3400);
+      return;
+    }
 
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 1300;
-        filter.Q.value = 0.6;
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(scaledVol, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + burstDuration);
-
-        src.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-
-        src.onended = () => {
-          if (this.activeStaticSource === src) {
-            this.activeStaticSource = null;
-          }
-        };
-
-        this.activeStaticSource = src;
-        src.start(now, 0, Math.min(buffer.duration, burstDuration + 0.02));
-      } catch {
-        this.playSynthSfx(key, rawVol);
-      }
-    });
+    if (ctx) {
+      void this.loadAudioBuffer('tvNoise', ctx);
+    }
+    this.playFallbackElementBurst('tvNoise', targetVol * 0.85, 420);
   }
 
   public playSfx(key: AudioKey): void {
     const rawVol = this.volumes.master * this.volumes.sfx;
     if (rawVol <= 0.005 || typeof window === 'undefined') return;
 
-    if (key === 'static' || key === 'tvNoise') {
-      this.playFilteredStaticBurst(key, rawVol);
+    if (key === 'static') {
+      this.playBlendedStatic(rawVol);
+      return;
+    }
+    if (key === 'tvNoise') {
+      this.playSoftTvNoise(rawVol);
       return;
     }
 
@@ -361,29 +413,29 @@ class SoundManager {
 
     try {
       if (key === 'static') {
-        this.playNoiseBurst(ctx, 0.16, vol * 0.09, 950);
+        this.playNoiseBurst(ctx, 0.22, vol * 0.14, 2200);
       } else if (key === 'footstep') {
-        this.playTone(ctx, 95, 42, 0.13, 'triangle', vol * 0.3);
+        this.playTone(ctx, 95, 42, 0.13, 'triangle', vol * 0.32);
       } else if (key === 'breaker') {
         this.playTone(ctx, 220, 70, 0.09, 'square', vol * 0.3);
-        this.playNoiseBurst(ctx, 0.05, vol * 0.12, 950);
+        this.playNoiseBurst(ctx, 0.05, vol * 0.14, 1800);
       } else if (key === 'cameraTune') {
         this.playTone(ctx, 640, 880, 0.12, 'sine', vol * 0.2);
       } else if (key === 'coffee') {
         this.playTone(ctx, 340, 520, 0.18, 'sine', vol * 0.2);
       } else if (key === 'alert') {
-        this.playTone(ctx, 520, 460, 0.22, 'sawtooth', vol * 0.18);
+        this.playTone(ctx, 520, 460, 0.22, 'sawtooth', vol * 0.2);
       } else if (key === 'heartbeat' || key === 'heartbeatFast') {
         this.playHeartbeatThump();
       } else if (key === 'jumpscare' || key === 'jump01') {
-        this.playTone(ctx, 180, 720, 0.75, 'sawtooth', Math.min(0.55, vol * 0.5));
-        this.playNoiseBurst(ctx, 0.7, Math.min(0.35, vol * 0.35), 950);
+        this.playTone(ctx, 180, 740, 0.75, 'sawtooth', Math.min(0.6, vol * 0.55));
+        this.playNoiseBurst(ctx, 0.7, Math.min(0.4, vol * 0.4), 2400);
       } else if (key === 'tvNoise') {
-        this.playNoiseBurst(ctx, 0.24, vol * 0.11, 950);
+        this.playNoiseBurst(ctx, 0.28, vol * 0.15, 2200);
       } else if (key === 'knock') {
-        this.playTone(ctx, 140, 65, 0.12, 'triangle', vol * 0.4);
+        this.playTone(ctx, 140, 65, 0.12, 'triangle', vol * 0.42);
       } else if (key === 'cat') {
-        this.playTone(ctx, 720, 480, 0.28, 'sawtooth', vol * 0.3);
+        this.playTone(ctx, 720, 480, 0.28, 'sawtooth', vol * 0.32);
       }
     } catch {
       // ignore synth error
@@ -430,11 +482,11 @@ class SoundManager {
     src.buffer = buffer;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = Math.min(cutoffHz, 950);
+    filter.frequency.value = Math.min(cutoffHz, 2600);
     filter.Q.value = 0.5;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(Math.max(0.002, vol), now + 0.015);
+    gain.gain.linearRampToValueAtTime(Math.max(0.003, vol), now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
 
     src.connect(filter);
