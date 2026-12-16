@@ -170,10 +170,22 @@ export const FieldExplorationScreen: React.FC<Props> = ({
             onDrinkCoffee();
           }}
         >
-          ☕ ดื่มกาแฟ ({state.coffeeRemaining})
-          {state.coffeeCooldownMs > 0
-            ? ` [${Math.ceil(state.coffeeCooldownMs / 1000)}s]`
-            : ''}
+          <span>☕ ดื่มกาแฟ</span>
+          <span className="coffee-pips" aria-label={`เหลือ ${state.coffeeRemaining} แก้ว`}>
+            {[0, 1, 2].map((cupIdx) => (
+              <span
+                key={cupIdx}
+                className={`coffee-pip ${
+                  cupIdx < state.coffeeRemaining ? 'full' : 'empty'
+                }`}
+              />
+            ))}
+          </span>
+          {state.coffeeCooldownMs > 0 && (
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>
+              [{Math.ceil(state.coffeeCooldownMs / 1000)}s]
+            </span>
+          )}
         </button>
       </div>
 

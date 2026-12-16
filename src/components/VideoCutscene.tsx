@@ -106,9 +106,12 @@ export const VideoCutscene: React.FC<Props> = ({
           />
         ) : (
           <div className="cutscene-fallback-stage">
+            <div className="cutscene-vhs-osd">
+              <span>PLAY ▶</span>
+              <span>SP // 00:00:{String(lineIndex * 4).padStart(2, '0')}</span>
+            </div>
             <div className="cutscene-badge">
-              CUTSCENE // INTERVIEW ROOM (FALLBACK SUBTITLE MODE — PLACE MP4 AT{' '}
-              {videoSrc})
+              INTERVIEW TAPE // HR กฤษดา &amp; อัด (รอวางไฟล์ {videoSrc})
             </div>
 
             <div className="cutscene-dialogue-box">

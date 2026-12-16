@@ -3,6 +3,9 @@
   --bg-panel: #0c120e;
   --bg-panel-elevated: #121a15;
   --bg-desk: #111311;
+  --bezel-outer: #1a1f1c;
+  --bezel-inner: #0b0e0c;
+  --metal-sheen: rgba(212, 221, 214, 0.08);
   --border-crt: #213026;
   --border-desk: #2a2e2a;
 
@@ -17,13 +20,17 @@
   --color-ok: #59a96a;
 
   --paper-bg: #e8dec8;
-  --paper-edge: #cfc2a4;
+  --paper-warm: #e4d7bc;
+  --paper-aged: #c9b793;
+  --paper-edge: #bfa982;
+  --paper-stain: rgba(112, 74, 34, 0.22);
   --paper-ink: #1e1c18;
-  --paper-red-pen: #b81d1d;
+  --paper-red-pen: #9f1919;
 
   --font-ui: 'Chakra Petch', 'Sarabun', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
   --font-paper: 'Sarabun', sans-serif;
+  --font-handwriting: 'Mali', 'Sarabun', cursive;
 }
 
 *,

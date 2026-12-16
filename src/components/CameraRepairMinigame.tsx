@@ -34,6 +34,11 @@ export const CameraRepairMinigame: React.FC<Props> = ({
 
   const allWiresConnected = connectedWires.length === WIRES.length;
   const inLockZone = frequency >= TARGET_MIN && frequency <= TARGET_MAX;
+  const targetCenter = (TARGET_MIN + TARGET_MAX) / 2;
+  const signalClarity = allWiresConnected
+    ? Math.max(0, Math.min(1, 1 - Math.abs(frequency - targetCenter) / 48))
+    : 0;
+  const staticOpacity = Number((0.92 - signalClarity * 0.84).toFixed(2));
 
   const handleTerminalClick = (terminalId: WireSpec['id']) => {
     if (connectedWires.includes(terminalId)) return;
@@ -63,6 +68,11 @@ export const CameraRepairMinigame: React.FC<Props> = ({
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true">
       <div className="camera-junction-box">
+        <span className="cabinet-bolt tl" aria-hidden="true" />
+        <span className="cabinet-bolt tr" aria-hidden="true" />
+        <span className="cabinet-bolt bl" aria-hidden="true" />
+        <span className="cabinet-bolt br" aria-hidden="true" />
+
         <div className="steel-box-title">
           <div>
             <h3>ซ่อมกล่องสัญญาณกล้อง {targetCameraLabel}</h3>
@@ -141,6 +151,22 @@ export const CameraRepairMinigame: React.FC<Props> = ({
 
         {/* Phase 2: Signal Frequency Tuner */}
         <div className="tuner-panel" style={{ opacity: allWiresConnected ? 1 : 0.45 }}>
+          <div className="tuner-preview-crt">
+            <div className="tuner-preview-scene">
+              <span style={{ color: inLockZone ? '#59a96a' : '#7e8f83' }}>
+                {!allWiresConnected
+                  ? 'NO VIDEO INPUT — CONNECT WIRES'
+                  : inLockZone
+                  ? '● SYNC LOCKED — FEED CLEAR'
+                  : 'SEARCHING CARRIER SIGNAL...'}
+              </span>
+            </div>
+            <div
+              className="tuner-preview-static"
+              style={{ opacity: staticOpacity }}
+            />
+          </div>
+
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
             <span>จูนความถี่สัญญาณภาพ</span>
             <span

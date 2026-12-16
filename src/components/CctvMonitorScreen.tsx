@@ -177,7 +177,8 @@ export const CctvMonitorScreen: React.FC<Props> = ({
 
   return (
     <div className={`cctv-workspace ${lowSanity ? 'low-sanity-shake' : ''}`}>
-      <div className="crt-monitor-bezel">
+      <div className="crt-hardware-shell">
+        <div className="crt-monitor-bezel">
         {/* Top DVR Status Bar */}
         <div className="cctv-topbar">
           <div className="cctv-topbar-left">
@@ -298,8 +299,10 @@ export const CctvMonitorScreen: React.FC<Props> = ({
           )}
 
           <div key={switchFlashKey} className="crt-switch-flash" />
+          <div className="crt-tracking-bar" />
           <div className="crt-layer-scanlines" />
           <div className="crt-layer-noise" />
+          <div className="crt-glass-glare" />
           <div
             className={`crt-layer-vignette ${lowSanity ? 'low-sanity' : ''}`}
           />
@@ -341,6 +344,11 @@ export const CctvMonitorScreen: React.FC<Props> = ({
                   }}
                   title={cam.nameTh}
                 >
+                  <span
+                    className={`cam-status-led ${
+                      broken ? 'is-broken' : active ? 'is-active' : 'is-online'
+                    }`}
+                  />
                   <span>{cam.id}</span>
                   <span style={{ opacity: 0.72, fontSize: 11 }}>
                     ชั้น {cam.floor}
@@ -350,6 +358,15 @@ export const CctvMonitorScreen: React.FC<Props> = ({
               );
             })}
           </div>
+        </div>
+        </div>
+
+        <div className="crt-bezel-chin">
+          <span className="crt-chin-brand">THAI-VISION TV-2004 // CH-7 DVR</span>
+          <span className="crt-chin-power">
+            <span className="crt-power-led" />
+            PWR ON
+          </span>
         </div>
       </div>
 
@@ -371,10 +388,22 @@ export const CctvMonitorScreen: React.FC<Props> = ({
               onDrinkCoffee();
             }}
           >
-            ☕ ดื่มกาแฟ ({state.coffeeRemaining})
-            {state.coffeeCooldownMs > 0
-              ? ` [${Math.ceil(state.coffeeCooldownMs / 1000)}s]`
-              : ''}
+            <span>☕ ดื่มกาแฟ</span>
+            <span className="coffee-pips" aria-label={`เหลือ ${state.coffeeRemaining} แก้ว`}>
+              {[0, 1, 2].map((cupIdx) => (
+                <span
+                  key={cupIdx}
+                  className={`coffee-pip ${
+                    cupIdx < state.coffeeRemaining ? 'full' : 'empty'
+                  }`}
+                />
+              ))}
+            </span>
+            {state.coffeeCooldownMs > 0 && (
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>
+                [{Math.ceil(state.coffeeCooldownMs / 1000)}s]
+              </span>
+            )}
           </button>
         </div>
 

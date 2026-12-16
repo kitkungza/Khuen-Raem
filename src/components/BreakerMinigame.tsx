@@ -53,6 +53,15 @@ export const BreakerMinigame: React.FC<Props> = ({
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true">
       <div className="steel-breaker-box">
+        <span className="cabinet-bolt tl" aria-hidden="true" />
+        <span className="cabinet-bolt tr" aria-hidden="true" />
+        <span className="cabinet-bolt bl" aria-hidden="true" />
+        <span className="cabinet-bolt br" aria-hidden="true" />
+
+        <div className="hv-warning-placard">
+          <span>⚡ อันตราย ไฟฟ้าแรงสูง 220V // PROCEED WITH CAUTION</span>
+        </div>
+
         <div className="steel-box-title">
           <div>
             <h3>ตู้ควบคุมไฟฟ้า — {floorLabel}</h3>

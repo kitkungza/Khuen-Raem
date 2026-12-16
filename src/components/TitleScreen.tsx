@@ -51,8 +51,10 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
       <div className="title-bg">
         <PlaceholderCameraScene camera={cam1} />
       </div>
+      <div className="crt-tracking-bar" />
       <div className="crt-layer-scanlines" />
       <div className="crt-layer-noise" />
+      <div className="crt-glass-glare" />
       <div className="crt-layer-vignette" />
 
       <div className="title-dvr-topbar">
@@ -74,8 +76,11 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
 
         <div className="dvr-menu-list">
           <button type="button" className="dvr-menu-btn" onClick={handleStart}>
-            <span>เริ่มกะ (NEW SHIFT)</span>
-            <span className="btn-code">[01]</span>
+            <span className="dvr-btn-label">
+              <span className="dvr-led" aria-hidden="true" />
+              เริ่มกะ (NEW SHIFT)
+            </span>
+            <span className="btn-code">▶</span>
           </button>
 
           <button
@@ -87,8 +92,11 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
               setSettingsOpen(true);
             }}
           >
-            <span>ตั้งค่าเสียง (AUDIO)</span>
-            <span className="btn-code">[02]</span>
+            <span className="dvr-btn-label">
+              <span className="dvr-led" aria-hidden="true" />
+              ตั้งค่าเสียง (AUDIO)
+            </span>
+            <span className="btn-code">◈</span>
           </button>
 
           <button
@@ -96,8 +104,11 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
             className="dvr-menu-btn"
             onClick={toggleFullscreen}
           >
-            <span>{isFullscreen ? 'ออกจากเต็มจอ (WINDOWED)' : 'เต็มจอ (FULLSCREEN)'}</span>
-            <span className="btn-code">[03]</span>
+            <span className="dvr-btn-label">
+              <span className="dvr-led" aria-hidden="true" />
+              {isFullscreen ? 'ออกจากเต็มจอ (WINDOWED)' : 'เต็มจอ (FULLSCREEN)'}
+            </span>
+            <span className="btn-code">⛶</span>
           </button>
         </div>
 
