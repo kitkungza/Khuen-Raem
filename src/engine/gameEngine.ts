@@ -20,7 +20,8 @@ export const COFFEE_INITIAL = 3;
 export const COFFEE_HEAL = 30;
 export const COFFEE_COOLDOWN_MS = 5000;
 export const BASE_SPAWN_INTERVAL_MS = 22000;
-export const MAX_CONCURRENT_ANOMALIES = 3;
+export const POST_MISSION_GRACE_MS = 15000;
+export const MAX_CONCURRENT_ANOMALIES = 2;
 
 export const DEFAULT_OBJECTIVE = 'เช็กความเรียบร้อยกล้องวงจรปิด';
 export const PREP_OBJECTIVE = 'จำสภาพห้องปกติของกล้องทั้ง 6 ตัว (กะจริงเริ่ม 00:00 น.)';
@@ -95,12 +96,17 @@ function getSpawnIntervalMs(shiftMinutes: number): number {
   return 11500; // Final hour escalation
 }
 
+function getMaxConcurrentAnomalies(shiftMinutes: number): number {
+  if (shiftMinutes < 150) return 1; // 00:00 - 02:00: 1 anomaly at a time so early shift stays fair
+  return MAX_CONCURRENT_ANOMALIES; // 02:00 - 06:00: up to 2 concurrent anomalies
+}
+
 function pickAnomalyToSpawn(
   state: GameState,
   shiftMinutes: number,
   rng: () => number
 ): AnomalyDef | null {
-  if (state.activeAnomalies.length >= MAX_CONCURRENT_ANOMALIES) {
+  if (state.activeAnomalies.length >= getMaxConcurrentAnomalies(shiftMinutes)) {
     return null;
   }
 
@@ -139,12 +145,8 @@ function activateMission(state: GameState, missionId: string): GameState {
   const mission = getMissionById(missionId);
   if (!mission) return state;
 
-  const affectedSet = new Set(mission.affectedCameras);
   const brokenCameras = Array.from(
     new Set([...state.brokenCameras, ...mission.affectedCameras])
-  );
-  const remainingAnomalies = state.activeAnomalies.filter(
-    (a) => !affectedSet.has(a.cameraId)
   );
 
   const alertMsg =
@@ -152,11 +154,14 @@ function activateMission(state: GameState, missionId: string): GameState {
       ? `ไฟฟ้าขัดข้อง! ${mission.floorLabel} กล้องดับ`
       : `สัญญาณกล้องขาดหาย! (${mission.affectedCameras.join(', ')})`;
 
+  // Clear all active anomalies while a repair mission is in progress so unseen
+  // anomalies on other cameras cannot silently stack ignore penalties and end
+  // the game as soon as the player returns from repairing.
   return {
     ...state,
     brokenCameras,
-    activeAnomalies: remainingAnomalies,
-    ignoreWarningActive: remainingAnomalies.length > 0 ? state.ignoreWarningActive : false,
+    activeAnomalies: [],
+    ignoreWarningActive: false,
     activeMissionId: mission.id,
     missionStage: 'to_target',
     fieldNodeIndex: 0,
@@ -170,7 +175,7 @@ function checkCameraIgnorePenalty(
   state: GameState,
   leavingCamera: CameraId
 ): GameState {
-  if (state.shiftMinutes < PREP_END_MINUTE) {
+  if (state.shiftMinutes < PREP_END_MINUTE || state.activeMissionId) {
     return state;
   }
   const hasUnresolvedOnCam = state.activeAnomalies.some(
@@ -190,8 +195,15 @@ function checkCameraIgnorePenalty(
     };
   }
 
+  // Reset the left camera's ignore timer so switching away does not immediately
+  // double-penalize with a 60s timeout on the next tick.
+  const resetAnomalies = state.activeAnomalies.map((a) =>
+    a.cameraId === leavingCamera ? { ...a, ignoreElapsedMs: 0 } : a
+  );
+
   return {
     ...state,
+    activeAnomalies: resetAnomalies,
     ignoredAnomalyCount: nextIgnored,
     ignoreWarningActive: true,
     feedbackText: `สิ่งผิดปกติยังอยู่! (เพิกเฉย ${nextIgnored}/${MAX_IGNORED_ROUNDS})`,
@@ -307,32 +319,42 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         }
       }
 
-      // Anomaly spawn & ignore tick run ONLY in CCTV mode when rules aren't covering screen
+      // Anomaly spawn & ignore tick run ONLY when actively watching the CCTV monitor,
+      // with no rules overlay and no active field repair mission blocking the cameras.
+      const isViewingMonitor = action.isViewingMonitor ?? true;
       if (
         nextState.screen === 'cctv' &&
+        isViewingMonitor &&
         !nextState.rulesOpen &&
+        !nextState.activeMissionId &&
         nextMinutes >= PREP_END_MINUTE
       ) {
-        // Advance ignore elapsed on active anomalies
-        let ignoreAdds = 0;
-        const updatedAnomalies: ActiveAnomaly[] = nextState.activeAnomalies.map(
+        // Advance ignore elapsed on active anomalies (at most +1 ignore round per full 60s window)
+        let roundTimedOut = false;
+        let updatedAnomalies: ActiveAnomaly[] = nextState.activeAnomalies.map(
           (anom) => {
             const elapsed = anom.ignoreElapsedMs + action.deltaMs;
             if (elapsed >= IGNORE_TICK_MS) {
-              ignoreAdds += 1;
-              return { ...anom, ignoreElapsedMs: elapsed - IGNORE_TICK_MS };
+              roundTimedOut = true;
             }
             return { ...anom, ignoreElapsedMs: elapsed };
           }
         );
+
+        if (roundTimedOut) {
+          updatedAnomalies = updatedAnomalies.map((anom) => ({
+            ...anom,
+            ignoreElapsedMs: 0,
+          }));
+        }
 
         nextState = {
           ...nextState,
           activeAnomalies: updatedAnomalies,
         };
 
-        if (ignoreAdds > 0) {
-          const nextIgnored = nextState.ignoredAnomalyCount + ignoreAdds;
+        if (roundTimedOut) {
+          const nextIgnored = nextState.ignoredAnomalyCount + 1;
           if (nextIgnored >= MAX_IGNORED_ROUNDS) {
             return {
               ...nextState,
@@ -618,6 +640,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           missionStage: null,
           completedMissionIds: [...state.completedMissionIds, mission.id],
           fieldNodeIndex: 0,
+          activeAnomalies: [],
+          ignoreWarningActive: false,
+          spawnCooldownMs: POST_MISSION_GRACE_MS,
           objectiveText: DEFAULT_OBJECTIVE,
           feedbackText: 'กลับมาถึงป้อมยามแล้ว — ตรวจกล้องต่อได้ทันที',
           feedbackTimerMs: 3200,
@@ -644,6 +669,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...state,
         brokenCameras: remainingBroken,
+        activeAnomalies: [],
+        ignoreWarningActive: false,
         missionStage: 'returning',
         objectiveText: mission.objectiveReturn,
         feedbackText: 'ซ่อมสำเร็จ! รีบเดินกลับไปที่ป้อมยาม',

@@ -33,10 +33,11 @@ export const App: React.FC = () => {
       dispatch({
         type: 'TICK_CLOCK',
         deltaMs: fastClock ? 250 * 12 : 250,
+        isViewingMonitor: state.screen === 'cctv' ? inMonitorView : false,
       });
     }, 250);
     return () => window.clearInterval(interval);
-  }, [state.screen, fastClock]);
+  }, [state.screen, fastClock, inMonitorView]);
 
   // Ambient + Heartbeat audio synchronization
   useEffect(() => {

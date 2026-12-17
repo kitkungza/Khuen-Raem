@@ -372,6 +372,17 @@ export const CctvMonitorScreen: React.FC<Props> = ({
                 />
               ))}
             </div>
+            {state.ignoredAnomalyCount > 0 && (
+              <span
+                style={{
+                  marginLeft: 10,
+                  color: 'var(--color-warning)',
+                  fontSize: 12,
+                }}
+              >
+                เพิกเฉย ({state.ignoredAnomalyCount}/{MAX_IGNORED_ROUNDS})
+              </span>
+            )}
           </div>
 
           <div className="cam-switcher-row">

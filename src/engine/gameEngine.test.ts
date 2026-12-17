@@ -12,6 +12,7 @@ import {
   MAX_FALSE_REPORTS,
   MAX_IGNORED_ROUNDS,
   MS_PER_GAME_MINUTE,
+  POST_MISSION_GRACE_MS,
   PREP_END_MINUTE,
   SHIFT_END_MINUTE,
 } from './gameEngine';
@@ -152,10 +153,12 @@ describe('khuen-raem gameEngine', () => {
     state = gameReducer(state, { type: 'TICK_CLOCK', deltaMs: IGNORE_TICK_MS * 2 });
     expect(state.ignoredAnomalyCount).toBe(beforeFieldTickIgnores);
 
-    // Back in CCTV mode with an active anomaly on CAM-01, ignore up to 5 -> ending_cctv_fail
+    // Back in CCTV mode (after mission cleared) with an active anomaly on CAM-01, ignore up to 5 -> ending_cctv_fail
     state = {
       ...state,
       screen: 'cctv',
+      activeMissionId: null,
+      missionStage: null,
       currentCamera: 'CAM-01',
       ignoredAnomalyCount: MAX_IGNORED_ROUNDS - 1,
     };
@@ -401,5 +404,96 @@ describe('khuen-raem gameEngine', () => {
       yPct: nohead.hitbox.y + nohead.hitbox.h / 2,
     });
     expect(state.activeAnomalies).toHaveLength(0);
+  });
+
+  it('prevents sudden game over after field repair by clearing anomalies, pausing in Guard Room/missions, and capping 1 ignore per 60s round', () => {
+    let state: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: 119,
+      currentCamera: 'CAM-01',
+      ignoredAnomalyCount: MAX_IGNORED_ROUNDS - 1, // 4/5 ignores already
+    };
+
+    // Place two active anomalies on unaffected cameras (CAM-04 and CAM-05) right before breaker mission
+    state = gameReducer(state, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-04',
+      anomalyId: 'cam04_bloodfloor',
+    });
+    state = gameReducer(state, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-05',
+      anomalyId: 'cam05_redlight',
+    });
+    expect(state.activeAnomalies).toHaveLength(2);
+
+    // 01:30 arrives -> mission_f2_breaker triggers and clears ALL active anomalies
+    state = gameReducer(state, { type: 'TICK_CLOCK', deltaMs: MS_PER_GAME_MINUTE });
+    expect(state.activeMissionId).toBe('mission_f2_breaker');
+    expect(state.activeAnomalies).toHaveLength(0);
+    expect(state.screen).toBe('cctv');
+
+    // Even if time passes before entering field mode, no anomalies spawn or kill the player
+    state = gameReducer(state, { type: 'TICK_CLOCK', deltaMs: IGNORE_TICK_MS * 2 });
+    expect(state.screen).toBe('cctv');
+    expect(state.activeAnomalies).toHaveLength(0);
+    expect(state.ignoredAnomalyCount).toBe(MAX_IGNORED_ROUNDS - 1);
+
+    // Complete Floor 2 breaker repair and return to guard booth
+    state = gameReducer(state, { type: 'ENTER_FIELD_MISSION' });
+    state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD' });
+    state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD' });
+    state = gameReducer(state, { type: 'DISMISS_GHOST_FLASH' });
+    state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD' });
+    state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD' });
+    state = gameReducer(state, { type: 'COMPLETE_REPAIR_MINIGAME' });
+    state = gameReducer(state, { type: 'FIELD_TURN_BACK' });
+    state = gameReducer(state, { type: 'FIELD_TURN_BACK' });
+    state = gameReducer(state, { type: 'FIELD_TURN_BACK' });
+    state = gameReducer(state, { type: 'FIELD_TURN_BACK' });
+
+    expect(state.screen).toBe('cctv');
+    expect(state.activeMissionId).toBeNull();
+    expect(state.activeAnomalies).toHaveLength(0);
+    expect(state.spawnCooldownMs).toBe(POST_MISSION_GRACE_MS);
+
+    // Standing in Guard Room (isViewingMonitor: false) must NOT spawn anomalies or trigger game over
+    state = gameReducer(state, {
+      type: 'TICK_CLOCK',
+      deltaMs: IGNORE_TICK_MS * 2,
+      isViewingMonitor: false,
+    });
+    expect(state.screen).toBe('cctv');
+    expect(state.activeAnomalies).toHaveLength(0);
+    expect(state.ignoredAnomalyCount).toBe(MAX_IGNORED_ROUNDS - 1);
+
+    // Switching across cameras immediately after opening monitor must NOT trigger game over
+    state = gameReducer(state, { type: 'SWITCH_CAMERA', cameraId: 'CAM-02' });
+    state = gameReducer(state, { type: 'SWITCH_CAMERA', cameraId: 'CAM-04' });
+    expect(state.screen).toBe('cctv');
+    expect(state.ignoredAnomalyCount).toBe(MAX_IGNORED_ROUNDS - 1);
+
+    // Multiple concurrent anomalies only count +1 ignore per full 60s window
+    let multi: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: 160,
+      completedMissionIds: ['mission_f2_breaker'],
+      currentCamera: 'CAM-01',
+    };
+    multi = gameReducer(multi, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-04',
+      anomalyId: 'cam04_bloodfloor',
+    });
+    multi = gameReducer(multi, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-05',
+      anomalyId: 'cam05_redlight',
+    });
+    multi = gameReducer(multi, { type: 'TICK_CLOCK', deltaMs: IGNORE_TICK_MS });
+    expect(multi.ignoredAnomalyCount).toBe(1);
+    expect(multi.screen).toBe('cctv');
   });
 });

@@ -176,7 +176,12 @@ export type GameAction =
   | { type: 'DISMISS_RULES_INTRO' }
   | { type: 'TOGGLE_RULES_MODAL'; open?: boolean }
   | { type: 'RESTART_TO_TITLE' }
-  | { type: 'TICK_CLOCK'; deltaMs: number; rng?: () => number }
+  | {
+      type: 'TICK_CLOCK';
+      deltaMs: number;
+      rng?: () => number;
+      isViewingMonitor?: boolean;
+    }
   | { type: 'SWITCH_CAMERA'; cameraId: CameraId }
   | { type: 'STEP_CAMERA'; direction: -1 | 1 }
   | { type: 'REPORT_AT_POINT'; xPct: number; yPct: number }
