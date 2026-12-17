@@ -410,7 +410,7 @@ export const CctvMonitorScreen: React.FC<Props> = ({
         </div>
 
         <div className="crt-bezel-chin">
-          <span className="crt-chin-brand">THAI-VISION TV-2004 // CH-7 DVR</span>
+          <span className="crt-chin-brand">THAI-VISION TV-2004 // CH-6 DVR</span>
           <span className="crt-chin-power">
             <span className="crt-power-led" />
             PWR ON

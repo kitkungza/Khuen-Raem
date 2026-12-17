@@ -29,6 +29,8 @@ export const AUDIO_PATHS = {
   knock: '/assets/audio/knock.mp3',
   kontoodluk: '/assets/audio/kontoodluk.mp3',
   wangweng: '/assets/audio/wangweng.mp3',
+  longgirlscream: '/assets/audio/longgirlscream.mp3',
+  scream: '/assets/audio/scream.mp3',
 } as const;
 
 export type AudioKey = keyof typeof AUDIO_PATHS;
@@ -79,7 +81,7 @@ export const ENDING_FALLBACK_META = {
     titleTh: 'รอดพ้นคืนแรก ณ อาคาร 6',
     lines: [
       '06:00 น. เสียงนาฬิกาบอกเวลาออกกะดังขึ้นทั่วป้อมยาม',
-      'แต่หน้าจอกล้อง CAM-07 ห้องประชุมใหญ่ ชั้น 5 กลับบันทึกภาพบางอย่างทิ้งไว้ก่อนระบบตัดดับ...',
+      'แต่หน้าจอกล้อง CAM-06 โถงบันได ชั้น 3 กลับบันทึกภาพบางอย่างทิ้งไว้ก่อนระบบตัดดับ...',
       '[ปลดล็อกปมปริศนาอาคาร 6 — โปรดติดตามต่อใน "คืนแรม" บทที่ 2]',
     ],
   },

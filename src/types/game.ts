@@ -15,8 +15,7 @@ export type CameraId =
   | 'CAM-03'
   | 'CAM-04'
   | 'CAM-05'
-  | 'CAM-06'
-  | 'CAM-07';
+  | 'CAM-06';
 
 export type CameraPreset =
   | 'ground_lobby'
@@ -56,6 +55,14 @@ export type AnomalyPlaceholderKind =
   | 'glowing_eyes'
   | 'figure_near_lens';
 
+export interface AnomalyReportJumpscare {
+  imagePath: string;
+  sfx?: string;
+  captionTh: string;
+  sanityDamage?: number;
+  durationMs?: number;
+}
+
 export interface AnomalyDef {
   id: string;
   cameraId: CameraId;
@@ -64,6 +71,7 @@ export interface AnomalyDef {
   imagePath: string;
   videoPath?: string;
   onViewSfx?: string;
+  onReportJumpscare?: AnomalyReportJumpscare;
   hitbox: HitboxRect;
   placeholderKind: AnomalyPlaceholderKind;
 }
@@ -122,6 +130,9 @@ export interface PendingJumpscare {
   sanityDamage: number;
   captionTh: string;
   triggersSanityEnding: boolean;
+  imagePath?: string;
+  sfx?: string;
+  durationMs?: number;
 }
 
 export interface GameState {

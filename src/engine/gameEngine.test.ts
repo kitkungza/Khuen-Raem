@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getAnomalyById } from '../data/anomalies';
+import { CAMERAS } from '../data/cameras';
 import { GameState } from '../types/game';
 import {
   COFFEE_COOLDOWN_MS,
@@ -16,7 +17,15 @@ import {
 } from './gameEngine';
 
 describe('khuen-raem gameEngine', () => {
-  it('formats shift minutes from 23:30 through 06:00', () => {
+  it('formats shift minutes from 23:30 through 06:00 and exposes 6 cameras (CAM-01..CAM-06)', () => {
+    expect(CAMERAS.map((c) => c.id)).toEqual([
+      'CAM-01',
+      'CAM-02',
+      'CAM-03',
+      'CAM-04',
+      'CAM-05',
+      'CAM-06',
+    ]);
     expect(formatShiftTime(0)).toBe('23:30');
     expect(formatShiftTime(30)).toBe('00:00');
     expect(formatShiftTime(120)).toBe('01:30');
@@ -81,7 +90,7 @@ describe('khuen-raem gameEngine', () => {
     state = gameReducer(state, {
       type: 'DEV_FORCE_ANOMALY',
       cameraId: 'CAM-01',
-      anomalyId: 'cam01_anom01',
+      anomalyId: 'cam01_door',
     });
     expect(state.activeAnomalies).toHaveLength(1);
 
@@ -91,7 +100,7 @@ describe('khuen-raem gameEngine', () => {
     expect(state.falseReportCount).toBe(2);
     expect(state.sanity).toBe(100);
 
-    const anom = getAnomalyById('cam01_anom01')!;
+    const anom = getAnomalyById('cam01_door')!;
     const hitX = anom.hitbox.x + anom.hitbox.w / 2;
     const hitY = anom.hitbox.y + anom.hitbox.h / 2;
 
@@ -121,7 +130,7 @@ describe('khuen-raem gameEngine', () => {
     state = gameReducer(state, {
       type: 'DEV_FORCE_ANOMALY',
       cameraId: 'CAM-01',
-      anomalyId: 'cam01_anom01',
+      anomalyId: 'cam01_door',
     });
 
     // Switch away without reporting -> +1 ignore & warning active
@@ -130,7 +139,7 @@ describe('khuen-raem gameEngine', () => {
     expect(state.ignoreWarningActive).toBe(true);
     expect(state.sanity).toBe(100);
 
-    // Leave anomaly unresolved for 25s in CCTV mode -> +1 ignore
+    // Leave anomaly unresolved for 60s in CCTV mode -> +1 ignore
     state = gameReducer(state, { type: 'TICK_CLOCK', deltaMs: IGNORE_TICK_MS });
     expect(state.ignoredAnomalyCount).toBe(2);
     expect(state.sanity).toBe(100);
@@ -153,7 +162,7 @@ describe('khuen-raem gameEngine', () => {
     state = gameReducer(state, {
       type: 'DEV_FORCE_ANOMALY',
       cameraId: 'CAM-01',
-      anomalyId: 'cam01_anom01',
+      anomalyId: 'cam01_door',
     });
     state = gameReducer(state, { type: 'SWITCH_CAMERA', cameraId: 'CAM-02' });
     expect(state.ignoredAnomalyCount).toBe(MAX_IGNORED_ROUNDS);
@@ -216,7 +225,7 @@ describe('khuen-raem gameEngine', () => {
     state = gameReducer(state, { type: 'TICK_CLOCK', deltaMs: MS_PER_GAME_MINUTE });
     expect(state.shiftMinutes).toBe(120);
     expect(state.activeMissionId).toBe('mission_f2_breaker');
-    expect(state.brokenCameras).toEqual(['CAM-02', 'CAM-03', 'CAM-04']);
+    expect(state.brokenCameras).toEqual(['CAM-01', 'CAM-02', 'CAM-03']);
     expect(state.objectiveText).toBe('ไปซ่อมตู้ไฟ ชั้น 2 ตึก 6');
 
     state = gameReducer(state, { type: 'ENTER_FIELD_MISSION' });
@@ -249,19 +258,19 @@ describe('khuen-raem gameEngine', () => {
     expect(state.completedMissionIds).toContain('mission_f2_breaker');
   });
 
-  it('cycles and resolves real CAM-02 and CAM-03 anomalies inside their hitboxes', () => {
+  it('cycles and resolves real CAM-01 and CAM-02 anomalies inside their hitboxes', () => {
     let state: GameState = {
       ...createInitialState(),
       screen: 'cctv',
       shiftMinutes: PREP_END_MINUTE + 20,
-      currentCamera: 'CAM-02',
+      currentCamera: 'CAM-01',
     };
 
-    // Cycle CAM-02 anomalies via DEV_FORCE_ANOMALY (first is cam02_door, later reaches cam02_run)
-    state = gameReducer(state, { type: 'DEV_FORCE_ANOMALY', cameraId: 'CAM-02' });
-    expect(state.activeAnomalies[0].anomalyId).toBe('cam02_door');
+    // Cycle CAM-01 anomalies via DEV_FORCE_ANOMALY (first is cam01_door, later reaches cam01_run)
+    state = gameReducer(state, { type: 'DEV_FORCE_ANOMALY', cameraId: 'CAM-01' });
+    expect(state.activeAnomalies[0].anomalyId).toBe('cam01_door');
 
-    const door = getAnomalyById('cam02_door')!;
+    const door = getAnomalyById('cam01_door')!;
     state = gameReducer(state, {
       type: 'REPORT_AT_POINT',
       xPct: door.hitbox.x + door.hitbox.w / 2,
@@ -269,14 +278,14 @@ describe('khuen-raem gameEngine', () => {
     });
     expect(state.activeAnomalies).toHaveLength(0);
 
-    // Explicit video anomaly on CAM-02 (cam02_run)
+    // Explicit video anomaly on CAM-01 (cam01_run)
     state = gameReducer(state, {
       type: 'DEV_FORCE_ANOMALY',
-      cameraId: 'CAM-02',
-      anomalyId: 'cam02_run',
+      cameraId: 'CAM-01',
+      anomalyId: 'cam01_run',
     });
-    const runAnom = getAnomalyById('cam02_run')!;
-    expect(runAnom.videoPath).toBe('/assets/cameras/cam02_run.mp4');
+    const runAnom = getAnomalyById('cam01_run')!;
+    expect(runAnom.videoPath).toBe('/assets/cameras/cam01_run.mp4');
     state = gameReducer(state, {
       type: 'REPORT_AT_POINT',
       xPct: runAnom.hitbox.x + runAnom.hitbox.w / 2,
@@ -284,14 +293,14 @@ describe('khuen-raem gameEngine', () => {
     });
     expect(state.activeAnomalies).toHaveLength(0);
 
-    // Switch to CAM-03 and resolve real classroom projector & cat anomalies
-    state = gameReducer(state, { type: 'SWITCH_CAMERA', cameraId: 'CAM-03' });
+    // Switch to CAM-02 and resolve real classroom projector & cat anomalies
+    state = gameReducer(state, { type: 'SWITCH_CAMERA', cameraId: 'CAM-02' });
     state = gameReducer(state, {
       type: 'DEV_FORCE_ANOMALY',
-      cameraId: 'CAM-03',
-      anomalyId: 'cam03_projecter',
+      cameraId: 'CAM-02',
+      anomalyId: 'cam02_projecter',
     });
-    const proj = getAnomalyById('cam03_projecter')!;
+    const proj = getAnomalyById('cam02_projecter')!;
     state = gameReducer(state, {
       type: 'REPORT_AT_POINT',
       xPct: proj.hitbox.x + proj.hitbox.w / 2,
@@ -301,10 +310,10 @@ describe('khuen-raem gameEngine', () => {
 
     state = gameReducer(state, {
       type: 'DEV_FORCE_ANOMALY',
-      cameraId: 'CAM-03',
-      anomalyId: 'cam03_jumpccat',
+      cameraId: 'CAM-02',
+      anomalyId: 'cam02_jumpccat',
     });
-    const cat = getAnomalyById('cam03_jumpccat')!;
+    const cat = getAnomalyById('cam02_jumpccat')!;
     expect(cat.onViewSfx).toBe('cat');
     state = gameReducer(state, {
       type: 'REPORT_AT_POINT',
@@ -314,25 +323,25 @@ describe('khuen-raem gameEngine', () => {
     expect(state.activeAnomalies).toHaveLength(0);
   });
 
-  it('resolves CAM-04 real anomalies and verifies onViewSfx sound mappings', () => {
+  it('resolves CAM-03 real anomalies and verifies onViewSfx sound mappings', () => {
+    expect(getAnomalyById('cam01_jump01')?.onViewSfx).toBe('jumpscare');
     expect(getAnomalyById('cam02_jump01')?.onViewSfx).toBe('jumpscare');
-    expect(getAnomalyById('cam03_jump01')?.onViewSfx).toBe('jumpscare');
-    expect(getAnomalyById('cam03_blood')?.onViewSfx).toBe('wangweng');
-    expect(getAnomalyById('cam04_text')?.onViewSfx).toBe('wangweng');
-    expect(getAnomalyById('cam04_scp')?.onViewSfx).toBe('jump01');
-    expect(getAnomalyById('cam04_seeka')?.onViewSfx).toBe('kontoodluk');
+    expect(getAnomalyById('cam02_blood')?.onViewSfx).toBe('wangweng');
+    expect(getAnomalyById('cam03_text')?.onViewSfx).toBe('wangweng');
+    expect(getAnomalyById('cam03_scp')?.onViewSfx).toBe('jump01');
+    expect(getAnomalyById('cam03_seeka')?.onViewSfx).toBe('kontoodluk');
 
     let state: GameState = {
       ...createInitialState(),
       screen: 'cctv',
       shiftMinutes: PREP_END_MINUTE + 30,
-      currentCamera: 'CAM-04',
+      currentCamera: 'CAM-03',
     };
 
-    for (const id of ['cam04_com', 'cam04_text', 'cam04_seeka']) {
+    for (const id of ['cam03_com', 'cam03_text', 'cam03_seeka']) {
       state = gameReducer(state, {
         type: 'DEV_FORCE_ANOMALY',
-        cameraId: 'CAM-04',
+        cameraId: 'CAM-03',
         anomalyId: id,
       });
       const def = getAnomalyById(id)!;
@@ -343,5 +352,54 @@ describe('khuen-raem gameEngine', () => {
       });
       expect(state.activeAnomalies).toHaveLength(0);
     }
+  });
+
+  it('triggers jumscare04 post-report jumpscare when reporting cam04_ghostcam04 and resolves CAM-05 anomalies', () => {
+    let state: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: PREP_END_MINUTE + 60,
+      currentCamera: 'CAM-04',
+      falseReportCount: 2,
+    };
+
+    state = gameReducer(state, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-04',
+      anomalyId: 'cam04_ghostcam04',
+    });
+
+    const ghost = getAnomalyById('cam04_ghostcam04')!;
+    state = gameReducer(state, {
+      type: 'REPORT_AT_POINT',
+      xPct: ghost.hitbox.x + ghost.hitbox.w / 2,
+      yPct: ghost.hitbox.y + ghost.hitbox.h / 2,
+    });
+
+    expect(state.activeAnomalies).toHaveLength(0);
+    expect(state.falseReportCount).toBe(0);
+    expect(state.sanity).toBe(100);
+    expect(state.pendingJumpscare?.imagePath).toBe('/assets/cameras/cam04_jumscare04.jpg');
+    expect(state.pendingJumpscare?.sfx).toBe('longgirlscream');
+    expect(state.pendingJumpscare?.triggersSanityEnding).toBe(false);
+
+    state = gameReducer(state, { type: 'FINISH_JUMPSCARE' });
+    expect(state.pendingJumpscare).toBeNull();
+    expect(state.screen).toBe('cctv');
+
+    // Verify CAM-05 real anomaly
+    state = gameReducer(state, { type: 'SWITCH_CAMERA', cameraId: 'CAM-05' });
+    state = gameReducer(state, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-05',
+      anomalyId: 'cam05_noheadkid',
+    });
+    const nohead = getAnomalyById('cam05_noheadkid')!;
+    state = gameReducer(state, {
+      type: 'REPORT_AT_POINT',
+      xPct: nohead.hitbox.x + nohead.hitbox.w / 2,
+      yPct: nohead.hitbox.y + nohead.hitbox.h / 2,
+    });
+    expect(state.activeAnomalies).toHaveLength(0);
   });
 });

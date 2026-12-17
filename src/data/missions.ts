@@ -6,7 +6,7 @@ export const MISSIONS: FieldMissionDef[] = [
     type: 'breaker',
     triggerMinute: 120, // 01:30
     floorLabel: 'ชั้น 2 ตึก 6',
-    affectedCameras: ['CAM-02', 'CAM-03', 'CAM-04'],
+    affectedCameras: ['CAM-01', 'CAM-02', 'CAM-03'],
     objectiveToTarget: 'ไปซ่อมตู้ไฟ ชั้น 2 ตึก 6',
     objectiveReturn: 'กลับไปที่ป้อมยาม',
     nodes: [
@@ -92,12 +92,12 @@ export const MISSIONS: FieldMissionDef[] = [
     ],
   },
   {
-    id: 'mission_f5_camera',
+    id: 'mission_f3_stairs_camera',
     type: 'camera',
     triggerMinute: 300, // 04:30
-    floorLabel: 'ห้องประชุมใหญ่ ชั้น 5 ตึก 6',
-    affectedCameras: ['CAM-07'],
-    objectiveToTarget: 'ไปซ่อมกล้อง ห้องประชุมใหญ่ ชั้น 5 ตึก 6',
+    floorLabel: 'โถงบันได ชั้น 3 ตึก 6',
+    affectedCameras: ['CAM-06'],
+    objectiveToTarget: 'ไปซ่อมกล้อง โถงบันได ชั้น 3 ตึก 6',
     objectiveReturn: 'กลับไปที่ป้อมยาม',
     nodes: [
       {
@@ -108,8 +108,8 @@ export const MISSIONS: FieldMissionDef[] = [
       },
       {
         id: 'f5_node_1',
-        labelTh: 'บันไดขึ้นชั้น 4–5 อาคาร 6',
-        imagePath: '/assets/field/stairs_f3_f5.jpg',
+        labelTh: 'บันไดขึ้นชั้น 3 อาคาร 6',
+        imagePath: '/assets/field/stairs_f2_f3.jpg',
         preset: 'stairs',
         scare: {
           kind: 'heartbeat',
@@ -119,30 +119,19 @@ export const MISSIONS: FieldMissionDef[] = [
       },
       {
         id: 'f5_node_2',
-        labelTh: 'หน้าประตูห้องประชุมใหญ่ ชั้น 5',
-        imagePath: '/assets/field/hall_f5_entrance.jpg',
-        preset: 'auditorium_door',
+        labelTh: 'โถงหน้าบันได ชั้น 3',
+        imagePath: '/assets/field/hall_f3_dark.jpg',
+        preset: 'corridor_dark',
         scare: {
           kind: 'ghost_flash',
           sanityDamage: 25,
-          captionTh: 'เงาสีดำแนบอยู่หลังกระจกประตูห้องประชุม!',
+          captionTh: 'เงาสีดำยืนจ้องอยู่ข้างถังดับเพลิงตรงโถงบันได!',
         },
       },
       {
         id: 'f5_node_3',
-        labelTh: 'ภายในห้องประชุมใหญ่ ชั้น 5',
-        imagePath: '/assets/field/auditorium_f5_dark.jpg',
-        preset: 'auditorium_inside',
-        scare: {
-          kind: 'jumpscare',
-          sanityDamage: 40,
-          captionTh: 'เสียงเก้าอี้ล้มดังสนั่นกลางความมืด!',
-        },
-      },
-      {
-        id: 'f5_node_4',
-        labelTh: 'จุดติดตั้งกล้อง CAM-07 ห้องประชุมใหญ่',
-        imagePath: '/assets/field/cam07_mount_broken.jpg',
+        labelTh: 'จุดติดตั้งกล้อง CAM-06 โถงบันได ชั้น 3',
+        imagePath: '/assets/field/cam06_mount_broken.jpg',
         preset: 'camera_mount',
       },
     ],

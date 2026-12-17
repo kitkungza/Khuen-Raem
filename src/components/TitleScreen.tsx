@@ -17,7 +17,7 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
   );
 
-  const titleCam = getCameraById('CAM-02');
+  const titleCam = getCameraById('CAM-01');
 
   const handleVolumeChange = (key: keyof AudioSettings, value: number) => {
     const next = { ...volumes, [key]: value };
@@ -60,9 +60,9 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
       <div className="title-dvr-topbar">
         <span className="title-rec-badge">
           <span className="rec-dot" />
-          REC // CH-02 ทางเดิน ชั้น 2 อาคาร 6
+          REC // CH-01 ทางเดิน ชั้น 2 อาคาร 6
         </span>
-        <span>DVR-TH2004 // วิทยาลัยอาชีวศึกษา (7 CAMERAS)</span>
+        <span>DVR-TH2004 // วิทยาลัยอาชีวศึกษา (6 CAMERAS)</span>
       </div>
 
       <div className="title-menu-panel">
@@ -71,7 +71,7 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
         <p className="title-subtitle">
           บทที่ 1: อาคาร 6 (Web Demo) — เข้าเวรกะกลางคืน 23:30 – 06:00 น.
           <br />
-          เฝ้ากล้องวงจรปิดทั้ง 7 จุด ตรวจจับสิ่งผิดปกติ และซ่อมระบบไฟเมื่อเกิดเหตุขัดข้อง
+          เฝ้ากล้องวงจรปิดทั้ง 6 จุด ตรวจจับสิ่งผิดปกติ และซ่อมระบบไฟเมื่อเกิดเหตุขัดข้อง
         </p>
 
         <div className="dvr-menu-list">

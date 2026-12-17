@@ -23,7 +23,7 @@ export const BASE_SPAWN_INTERVAL_MS = 22000;
 export const MAX_CONCURRENT_ANOMALIES = 3;
 
 export const DEFAULT_OBJECTIVE = 'เช็กความเรียบร้อยกล้องวงจรปิด';
-export const PREP_OBJECTIVE = 'จำสภาพห้องปกติของกล้องทั้ง 7 ตัว (กะจริงเริ่ม 00:00 น.)';
+export const PREP_OBJECTIVE = 'จำสภาพห้องปกติของกล้องทั้ง 6 ตัว (กะจริงเริ่ม 00:00 น.)';
 
 export function createInitialState(): GameState {
   return {
@@ -440,14 +440,29 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         const remaining = state.activeAnomalies.filter(
           (a) => a.anomalyId !== matched.anomalyId
         );
+        const reportScare = def?.onReportJumpscare;
+        const scareDamage = reportScare?.sanityDamage ?? 0;
+        const nextSanity = Math.max(0, state.sanity - scareDamage);
+
         return {
           ...state,
+          sanity: nextSanity,
           activeAnomalies: remaining,
           resolvedAnomalyIds: [...state.resolvedAnomalyIds, matched.anomalyId],
           falseReportCount: 0,
           ignoreWarningActive: remaining.length > 0 ? state.ignoreWarningActive : false,
           feedbackText: `รายงานสำเร็จ: ${def?.titleTh ?? 'แก้ไขความผิดปกติแล้ว'}`,
           feedbackTimerMs: 3200,
+          pendingJumpscare: reportScare
+            ? {
+                sanityDamage: scareDamage,
+                captionTh: reportScare.captionTh,
+                triggersSanityEnding: nextSanity <= 0,
+                imagePath: reportScare.imagePath,
+                sfx: reportScare.sfx,
+                durationMs: reportScare.durationMs ?? 1350,
+              }
+            : state.pendingJumpscare,
         };
       }
 

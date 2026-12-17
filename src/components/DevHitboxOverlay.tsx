@@ -116,9 +116,9 @@ export const DevHitboxOverlay: React.FC<Props> = ({
         <button
           type="button"
           className="dev-btn"
-          onClick={() => onTriggerMission('mission_f5_camera')}
+          onClick={() => onTriggerMission('mission_f3_stairs_camera')}
         >
-          ภารกิจกล้อง ชั้น 5
+          ภารกิจกล้อง โถงชั้น 3
         </button>
         <button
           type="button"

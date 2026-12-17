@@ -13,6 +13,8 @@ const SFX_GAIN_SCALE: Partial<Record<AudioKey, number>> = {
   jump01: 0.85,
   kontoodluk: 0.9,
   wangweng: 0.85,
+  longgirlscream: 0.9,
+  scream: 0.85,
 };
 
 class SoundManager {
