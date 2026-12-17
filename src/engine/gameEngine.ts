@@ -459,9 +459,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       if (matched) {
         const def = getAnomalyById(matched.anomalyId);
-        const remaining = state.activeAnomalies.filter(
-          (a) => a.anomalyId !== matched.anomalyId
-        );
+        const remaining = state.activeAnomalies
+          .filter((a) => a.anomalyId !== matched.anomalyId)
+          .map((a) => ({ ...a, ignoreElapsedMs: 0 }));
         const reportScare = def?.onReportJumpscare;
         const scareDamage = reportScare?.sanityDamage ?? 0;
         const nextSanity = Math.max(0, state.sanity - scareDamage);
@@ -472,7 +472,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           activeAnomalies: remaining,
           resolvedAnomalyIds: [...state.resolvedAnomalyIds, matched.anomalyId],
           falseReportCount: 0,
-          ignoreWarningActive: remaining.length > 0 ? state.ignoreWarningActive : false,
+          ignoredAnomalyCount: 0,
+          ignoreWarningActive: false,
           feedbackText: `รายงานสำเร็จ: ${def?.titleTh ?? 'แก้ไขความผิดปกติแล้ว'}`,
           feedbackTimerMs: 3200,
           pendingJumpscare: reportScare

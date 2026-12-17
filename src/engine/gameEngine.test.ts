@@ -95,20 +95,24 @@ describe('khuen-raem gameEngine', () => {
     });
     expect(state.activeAnomalies).toHaveLength(1);
 
-    // Accumulate 2 false reports before finding the real anomaly
+    // Accumulate 2 false reports and 2 ignored rounds before finding the real anomaly
+    state = { ...state, ignoredAnomalyCount: 2, ignoreWarningActive: true };
     state = gameReducer(state, { type: 'REPORT_AT_POINT', xPct: 5, yPct: 5 });
     state = gameReducer(state, { type: 'REPORT_AT_POINT', xPct: 5, yPct: 5 });
     expect(state.falseReportCount).toBe(2);
+    expect(state.ignoredAnomalyCount).toBe(2);
     expect(state.sanity).toBe(100);
 
     const anom = getAnomalyById('cam01_door')!;
     const hitX = anom.hitbox.x + anom.hitbox.w / 2;
     const hitY = anom.hitbox.y + anom.hitbox.h / 2;
 
-    // Reporting the real anomaly resolves it and resets falseReportCount to 0/5
+    // Reporting the real anomaly resolves it and resets BOTH falseReportCount and ignoredAnomalyCount to 0/5
     state = gameReducer(state, { type: 'REPORT_AT_POINT', xPct: hitX, yPct: hitY });
     expect(state.activeAnomalies).toHaveLength(0);
     expect(state.falseReportCount).toBe(0);
+    expect(state.ignoredAnomalyCount).toBe(0);
+    expect(state.ignoreWarningActive).toBe(false);
     expect(state.sanity).toBe(100);
 
     // Miss 5 times on empty camera
