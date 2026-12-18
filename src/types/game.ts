@@ -1,5 +1,6 @@
 export type ScreenMode =
   | 'title'
+  | 'chapter_select'
   | 'intro_video'
   | 'transition_card'
   | 'rules_intro'
@@ -170,6 +171,7 @@ export interface GameState {
 }
 
 export type GameAction =
+  | { type: 'OPEN_CHAPTER_SELECT' }
   | { type: 'START_NEW_SHIFT' }
   | { type: 'FINISH_INTRO_VIDEO' }
   | { type: 'FINISH_TRANSITION_CARD' }

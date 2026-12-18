@@ -213,6 +213,12 @@ function checkCameraIgnorePenalty(
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
+    case 'OPEN_CHAPTER_SELECT':
+      return {
+        ...createInitialState(),
+        screen: 'chapter_select',
+      };
+
     case 'START_NEW_SHIFT':
       return {
         ...createInitialState(),

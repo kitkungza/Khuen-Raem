@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getAnomalyById } from '../data/anomalies';
 import { CAMERAS } from '../data/cameras';
+import { CHAPTERS } from '../data/chapters';
 import { GameState } from '../types/game';
 import {
   COFFEE_COOLDOWN_MS,
@@ -33,6 +34,20 @@ describe('khuen-raem gameEngine', () => {
     expect(formatShiftTime(210)).toBe('03:00');
     expect(formatShiftTime(300)).toBe('04:30');
     expect(formatShiftTime(390)).toBe('06:00');
+  });
+
+  it('opens chapter_select with only Chapter 1 unlocked and Chapters 2-4 locked', () => {
+    expect(CHAPTERS).toHaveLength(4);
+    expect(CHAPTERS[0].unlocked).toBe(true);
+    expect(CHAPTERS[0].buildingNameTh).toContain('อาคาร 6');
+    expect(CHAPTERS.slice(1).every((c) => !c.unlocked)).toBe(true);
+
+    let state = createInitialState();
+    state = gameReducer(state, { type: 'OPEN_CHAPTER_SELECT' });
+    expect(state.screen).toBe('chapter_select');
+
+    state = gameReducer(state, { type: 'START_NEW_SHIFT' });
+    expect(state.screen).toBe('intro_video');
   });
 
   it('transitions through intro flow and reaches ending_win at 06:00', () => {

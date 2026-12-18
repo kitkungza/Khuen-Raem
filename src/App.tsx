@@ -1,5 +1,6 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react';
 import { CctvMonitorScreen } from './components/CctvMonitorScreen';
+import { ChapterSelectScreen } from './components/ChapterSelectScreen';
 import { DevHitboxOverlay } from './components/DevHitboxOverlay';
 import { FieldExplorationScreen } from './components/FieldExplorationScreen';
 import { GuardRoomScreen } from './components/GuardRoomScreen';
@@ -101,7 +102,18 @@ export const App: React.FC = () => {
   return (
     <main className="app-root">
       {state.screen === 'title' && (
-        <TitleScreen onStartShift={() => dispatch({ type: 'START_NEW_SHIFT' })} />
+        <TitleScreen onStartShift={() => dispatch({ type: 'OPEN_CHAPTER_SELECT' })} />
+      )}
+
+      {state.screen === 'chapter_select' && (
+        <ChapterSelectScreen
+          onSelectChapter={(chapter) => {
+            if (chapter.unlocked) {
+              dispatch({ type: 'START_NEW_SHIFT' });
+            }
+          }}
+          onBackToTitle={() => dispatch({ type: 'RESTART_TO_TITLE' })}
+        />
       )}
 
       {(state.screen === 'intro_video' ||
