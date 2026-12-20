@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { BREAKER_PANEL_OPEN_IMAGE } from '../data/mediaManifest';
 import { soundManager } from '../engine/soundManager';
 
 interface Props {
@@ -52,80 +53,77 @@ export const BreakerMinigame: React.FC<Props> = ({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true">
-      <div className="steel-breaker-box">
-        <span className="cabinet-bolt tl" aria-hidden="true" />
-        <span className="cabinet-bolt tr" aria-hidden="true" />
-        <span className="cabinet-bolt bl" aria-hidden="true" />
-        <span className="cabinet-bolt br" aria-hidden="true" />
+      <div className="repair-photo-modal breaker-photo-modal">
+        <img
+          src={BREAKER_PANEL_OPEN_IMAGE}
+          alt="ตู้ควบคุมไฟฟ้าเปิดฝา"
+          className="repair-photo-bg"
+          draggable={false}
+        />
 
-        <div className="hv-warning-placard">
-          <span>⚡ อันตราย ไฟฟ้าแรงสูง 220V // PROCEED WITH CAUTION</span>
-        </div>
-
-        <div className="steel-box-title">
-          <div>
-            <h3>ตู้ควบคุมไฟฟ้า — {floorLabel}</h3>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-              สับเบรกเกอร์ที่ทริป (สีแดง) ให้กลับมา ON ทั้งหมด
-            </div>
-          </div>
-          <span
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 12,
-              color: allOn ? 'var(--color-ok)' : 'var(--color-danger)',
-            }}
-          >
-            {allOn ? 'POWER RESTORED' : 'TRIPPED'}
-          </span>
-        </div>
-
-        <div className="breaker-list">
-          {BREAKER_LABELS.map((label, idx) => {
-            const isOn = switches[idx];
-            return (
-              <div key={label} className="breaker-row">
-                <span className="breaker-tape">{label}</span>
-                <div className="breaker-controls">
-                  <span className={`led-indicator ${isOn ? 'on' : 'off'}`} />
-                  <button
-                    type="button"
-                    disabled={allOn}
-                    className={`breaker-switch-btn ${isOn ? 'is-on' : ''}`}
-                    onClick={() => toggleSwitch(idx)}
-                  >
-                    {isOn ? 'ON ▲' : 'OFF ▼'}
-                  </button>
-                </div>
+        <div className="repair-photo-bay breaker-photo-bay">
+          <div className="repair-bay-header">
+            <div>
+              <h3>ตู้ควบคุมไฟฟ้า — {floorLabel}</h3>
+              <div className="repair-bay-sub">
+                สับเบรกเกอร์ที่ทริป (สีแดง) ให้กลับมา ON ทั้งหมด
               </div>
-            );
-          })}
-        </div>
-
-        <div
-          style={{
-            marginTop: 16,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            เปิดแล้ว {switches.filter(Boolean).length} / {switches.length} ตัว
-          </span>
-          {allOn ? (
-            <button
-              type="button"
-              className="btn-dvr-primary"
-              onClick={() => onSuccessRef.current()}
+            </div>
+            <span
+              className={`repair-status-tag ${allOn ? 'ok' : 'danger'}`}
             >
-              จ่ายไฟสำเร็จ — ปิดฝาตู้
-            </button>
-          ) : (
-            <button type="button" className="btn-dvr-ghost" onClick={onCancel}>
-              ปิดฝาตู้ไฟ
-            </button>
-          )}
+              {allOn ? 'POWER RESTORED' : 'TRIPPED'}
+            </span>
+          </div>
+
+          <div className="breaker-list realistic-breaker-list">
+            {BREAKER_LABELS.map((label, idx) => {
+              const isOn = switches[idx];
+              return (
+                <div key={label} className="breaker-row realistic-breaker-row">
+                  <span className="breaker-tape realistic-breaker-tape">
+                    {label}
+                  </span>
+                  <div className="breaker-controls">
+                    <span className={`led-indicator ${isOn ? 'on' : 'off'}`} />
+                    <button
+                      type="button"
+                      disabled={allOn}
+                      className={`breaker-switch-btn realistic-switch-btn ${
+                        isOn ? 'is-on' : ''
+                      }`}
+                      onClick={() => toggleSwitch(idx)}
+                    >
+                      {isOn ? 'ON ▲' : 'OFF ▼'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="repair-bay-footer">
+            <span className="repair-bay-counter">
+              เปิดแล้ว {switches.filter(Boolean).length} / {switches.length} ตัว
+            </span>
+            {allOn ? (
+              <button
+                type="button"
+                className="btn-dvr-primary repair-bay-btn"
+                onClick={() => onSuccessRef.current()}
+              >
+                จ่ายไฟสำเร็จ — ปิดฝาตู้
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn-dvr-ghost repair-bay-btn"
+                onClick={onCancel}
+              >
+                ปิดฝาตู้ไฟ
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
