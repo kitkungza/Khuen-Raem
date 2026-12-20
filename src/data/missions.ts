@@ -166,7 +166,7 @@ export const MISSIONS: FieldMissionDef[] = [
       {
         id: 'c1_node_3',
         labelTh: 'จุดติดตั้งกล้อง CAM-01 ทางเดิน ชั้น 2',
-        imagePath: '/assets/field/hall_f2_dark.jpg',
+        imagePath: '/assets/field/cam05_mount_broken.jpg',
         preset: 'camera_mount',
       },
     ],

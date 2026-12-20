@@ -5,5 +5,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: true,
+    watch: {
+      ignored: ['**/Chapter01/**', '**/Sounds/**'],
+    },
   },
 });
