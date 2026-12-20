@@ -5,6 +5,7 @@ import { GameState } from '../types/game';
 
 interface Props {
   state: GameState;
+  wakeFadeIn?: boolean;
   onOpenMonitor: () => void;
   onDrinkCoffee: () => void;
   onOpenRules: () => void;
@@ -57,6 +58,7 @@ const ROOM_LAYERS: RoomLayer[] = [
 
 export const GuardRoomScreen: React.FC<Props> = ({
   state,
+  wakeFadeIn = false,
   onOpenMonitor,
   onDrinkCoffee,
   onOpenRules,
@@ -104,7 +106,7 @@ export const GuardRoomScreen: React.FC<Props> = ({
   const toastText = notice ?? state.feedbackText;
 
   return (
-    <div className="guard-room-screen">
+    <div className={`guard-room-screen ${wakeFadeIn ? 'is-waking' : ''}`}>
       <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
         <defs>
           <clipPath id="guard-clip-coffee" clipPathUnits="objectBoundingBox">

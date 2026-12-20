@@ -19,6 +19,7 @@ export const App: React.FC = () => {
   const [drawHitboxMode, setDrawHitboxMode] = useState(false);
   const [lastHitbox, setLastHitbox] = useState<HitboxRect | null>(null);
   const [inMonitorView, setInMonitorView] = useState(false);
+  const [wakeRoomFade, setWakeRoomFade] = useState(false);
 
   const isDevMode =
     typeof window !== 'undefined' &&
@@ -83,6 +84,7 @@ export const App: React.FC = () => {
     }
     if (state.screen !== 'cctv') {
       setInMonitorView(false);
+      setWakeRoomFade(false);
     }
   }, [state.screen]);
 
@@ -129,7 +131,13 @@ export const App: React.FC = () => {
       )}
 
       {state.screen === 'transition_card' && (
-        <TransitionCard onDone={() => dispatch({ type: 'FINISH_TRANSITION_CARD' })} />
+        <TransitionCard
+          onDone={() => {
+            soundManager.unlock();
+            setWakeRoomFade(true);
+            dispatch({ type: 'FINISH_TRANSITION_CARD' });
+          }}
+        />
       )}
 
       {state.screen === 'rules_intro' && (
@@ -177,7 +185,11 @@ export const App: React.FC = () => {
           ) : (
             <GuardRoomScreen
               state={state}
-              onOpenMonitor={() => setInMonitorView(true)}
+              wakeFadeIn={wakeRoomFade}
+              onOpenMonitor={() => {
+                setWakeRoomFade(false);
+                setInMonitorView(true);
+              }}
               onDrinkCoffee={() => dispatch({ type: 'DRINK_COFFEE' })}
               onOpenRules={() => dispatch({ type: 'TOGGLE_RULES_MODAL', open: true })}
               onEnterFieldMission={() => dispatch({ type: 'ENTER_FIELD_MISSION' })}

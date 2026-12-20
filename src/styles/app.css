@@ -366,6 +366,12 @@
   color: var(--text-muted);
 }
 
+.transition-card-screen.is-fading-out .transition-card-title,
+.transition-card-screen.is-fading-out .transition-card-sub {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
 @keyframes fadeInSlow {
   from {
     opacity: 0;
@@ -1498,6 +1504,38 @@
   justify-content: center;
   overflow: hidden;
   user-select: none;
+}
+
+.guard-room-screen.is-waking::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  pointer-events: none;
+  z-index: 40;
+  animation: roomWakeVeil 1.8s ease-out forwards;
+}
+
+.guard-room-screen.is-waking .guard-room-stage {
+  animation: roomWakeBrighten 1.8s ease-out forwards;
+}
+
+@keyframes roomWakeVeil {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes roomWakeBrighten {
+  0% {
+    filter: brightness(0.15);
+  }
+  100% {
+    filter: brightness(1);
+  }
 }
 
 .guard-room-stage {

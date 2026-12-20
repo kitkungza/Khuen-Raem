@@ -234,8 +234,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'FINISH_TRANSITION_CARD':
       return {
         ...state,
-        screen: 'rules_intro',
-        rulesOpen: true,
+        screen: 'cctv',
+        rulesOpen: false,
       };
 
     case 'DISMISS_RULES_INTRO':

@@ -59,11 +59,8 @@ describe('khuen-raem gameEngine', () => {
     expect(state.screen).toBe('transition_card');
 
     state = gameReducer(state, { type: 'FINISH_TRANSITION_CARD' });
-    expect(state.screen).toBe('rules_intro');
-    expect(state.rulesOpen).toBe(true);
-
-    state = gameReducer(state, { type: 'DISMISS_RULES_INTRO' });
     expect(state.screen).toBe('cctv');
+    expect(state.rulesOpen).toBe(false);
     expect(state.shiftMinutes).toBe(0);
 
     // Reach 06:00 (390 minutes)
