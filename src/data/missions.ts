@@ -13,7 +13,7 @@ export const MISSIONS: FieldMissionDef[] = [
       {
         id: 'f2_node_0',
         labelTh: 'หน้าประตูป้อมยาม ชั้น 1',
-        imagePath: '/assets/field/guard_booth_door.jpg',
+        imagePath: '/assets/field/guard_booth_door.jpg?v=2',
         preset: 'booth_exit',
       },
       {
@@ -48,7 +48,7 @@ export const MISSIONS: FieldMissionDef[] = [
       {
         id: 'f2_node_3',
         labelTh: 'ตู้เบรกเกอร์หลัก ชั้น 2',
-        imagePath: '/assets/field/breaker_f2_box.jpg',
+        imagePath: '/assets/field/breaker_f2_box.jpg?v=2',
         preset: 'breaker_wall',
       },
     ],
@@ -65,7 +65,7 @@ export const MISSIONS: FieldMissionDef[] = [
       {
         id: 'f3_node_0',
         labelTh: 'หน้าประตูป้อมยาม ชั้น 1',
-        imagePath: '/assets/field/guard_booth_door.jpg',
+        imagePath: '/assets/field/guard_booth_door.jpg?v=2',
         preset: 'booth_exit',
       },
       {
@@ -100,7 +100,7 @@ export const MISSIONS: FieldMissionDef[] = [
       {
         id: 'f3_node_3',
         labelTh: 'จุดติดตั้งกล้อง CAM-05 ชั้น 3',
-        imagePath: '/assets/field/cam05_mount_broken.jpg',
+        imagePath: '/assets/field/cam05_mount_broken.jpg?v=2',
         preset: 'camera_mount',
       },
     ],
@@ -117,7 +117,7 @@ export const MISSIONS: FieldMissionDef[] = [
       {
         id: 'f5_node_0',
         labelTh: 'หน้าประตูป้อมยาม ชั้น 1',
-        imagePath: '/assets/field/guard_booth_door.jpg',
+        imagePath: '/assets/field/guard_booth_door.jpg?v=2',
         preset: 'booth_exit',
       },
       {
@@ -152,7 +152,7 @@ export const MISSIONS: FieldMissionDef[] = [
       {
         id: 'f5_node_3',
         labelTh: 'จุดติดตั้งกล้อง CAM-06 โถงบันได ชั้น 3',
-        imagePath: '/assets/field/cam06_mount_broken.jpg',
+        imagePath: '/assets/field/cam06_mount_broken.jpg?v=2',
         preset: 'camera_mount',
       },
     ],
@@ -169,7 +169,7 @@ export const MISSIONS: FieldMissionDef[] = [
       {
         id: 'c1_node_0',
         labelTh: 'หน้าประตูป้อมยาม ชั้น 1',
-        imagePath: '/assets/field/guard_booth_door.jpg',
+        imagePath: '/assets/field/guard_booth_door.jpg?v=2',
         preset: 'booth_exit',
       },
       {
@@ -181,13 +181,13 @@ export const MISSIONS: FieldMissionDef[] = [
       {
         id: 'c1_node_2',
         labelTh: 'ทางเดินมืดหน้าห้องเรียน ชั้น 2',
-        imagePath: '/assets/field/hall_f2_dark.jpg',
+        imagePath: '/assets/field/hall_f2_dark.jpg?v=2',
         preset: 'corridor_dark',
       },
       {
         id: 'c1_node_3',
         labelTh: 'จุดติดตั้งกล้อง CAM-01 ทางเดิน ชั้น 2',
-        imagePath: '/assets/field/cam05_mount_broken.jpg',
+        imagePath: '/assets/field/cam05_mount_broken.jpg?v=2',
         preset: 'camera_mount',
       },
     ],
