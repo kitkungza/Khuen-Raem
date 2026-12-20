@@ -64,6 +64,12 @@ export interface AnomalyReportJumpscare {
   durationMs?: number;
 }
 
+export interface AnomalyReportFlash {
+  imagePath: string;
+  sfx?: string;
+  flashDurationMs?: number;
+}
+
 export interface AnomalyDef {
   id: string;
   cameraId: CameraId;
@@ -72,7 +78,10 @@ export interface AnomalyDef {
   imagePath: string;
   videoPath?: string;
   onViewSfx?: string;
+  noRandomSpawn?: boolean;
   onReportJumpscare?: AnomalyReportJumpscare;
+  onReportBreakCameraMissionId?: string;
+  onReportFlash?: AnomalyReportFlash;
   hitbox: HitboxRect;
   placeholderKind: AnomalyPlaceholderKind;
 }
