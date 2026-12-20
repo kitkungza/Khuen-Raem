@@ -15,6 +15,7 @@ const SFX_GAIN_SCALE: Partial<Record<AudioKey, number>> = {
   wangweng: 0.85,
   longgirlscream: 0.9,
   scream: 0.85,
+  wind: 0.55,
 };
 
 class SoundManager {
@@ -28,6 +29,9 @@ class SoundManager {
 
   private brokenNoiseEl: HTMLAudioElement | null = null;
   private brokenNoiseRunning = false;
+
+  private fieldAmbientEl: HTMLAudioElement | null = null;
+  private fieldAmbientRunning = false;
 
   private heartbeatEl: HTMLAudioElement | null = null;
   private heartbeatSrc: string | null = null;
@@ -44,6 +48,11 @@ class SoundManager {
   private activeFootstepSources: AudioBufferSourceNode[] = [];
   private activeFootstepTimers: number[] = [];
   private activeFootstepEls: {
+    el: HTMLAudioElement;
+    timerId: number;
+  }[] = [];
+  private activeEerieSources: AudioBufferSourceNode[] = [];
+  private activeEerieEls: {
     el: HTMLAudioElement;
     timerId: number;
   }[] = [];
@@ -96,6 +105,9 @@ class SoundManager {
     }
     if (this.brokenNoiseEl) {
       this.brokenNoiseEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.55);
+    }
+    if (this.fieldAmbientEl) {
+      this.fieldAmbientEl.volume = Math.min(1, ambBase * (SFX_GAIN_SCALE.wind ?? 0.55));
     }
     if (this.heartbeatEl) {
       this.heartbeatEl.volume = this.getHeartbeatVolume(this.heartbeatLevel);
@@ -169,6 +181,176 @@ class SoundManager {
     }
     this.brokenNoiseEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.55);
     this.brokenNoiseEl.play().catch(() => undefined);
+  }
+
+  public setFieldAmbientRunning(running: boolean): void {
+    if (this.fieldAmbientRunning === running) return;
+    this.fieldAmbientRunning = running;
+
+    if (!running) {
+      if (this.fieldAmbientEl) {
+        this.fieldAmbientEl.pause();
+        this.fieldAmbientEl.currentTime = 0;
+      }
+      return;
+    }
+
+    if (!this.fieldAmbientEl) {
+      const el = new Audio(AUDIO_PATHS.wind);
+      el.loop = true;
+      this.fieldAmbientEl = el;
+    }
+    const ambBase = this.volumes.master * this.volumes.ambient;
+    this.fieldAmbientEl.volume = Math.min(1, ambBase * (SFX_GAIN_SCALE.wind ?? 0.55));
+    this.fieldAmbientEl.play().catch(() => undefined);
+  }
+
+  public preloadFieldCues(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    void this.loadAudioBuffer('footstep', ctx);
+    void this.loadAudioBuffer('knock', ctx);
+    void this.loadAudioBuffer('wangweng', ctx);
+    void this.loadAudioBuffer('kontoodluk', ctx);
+  }
+
+  public stopFieldCues(): void {
+    for (const src of this.activeEerieSources) {
+      try {
+        src.stop();
+      } catch {
+        // ignore
+      }
+    }
+    this.activeEerieSources = [];
+
+    for (const entry of this.activeEerieEls) {
+      window.clearInterval(entry.timerId);
+      try {
+        entry.el.pause();
+        entry.el.currentTime = 0;
+      } catch {
+        // ignore
+      }
+    }
+    this.activeEerieEls = [];
+  }
+
+  private playSpatialCueBuffer(
+    key: AudioKey,
+    peakVol: number,
+    durationSec: number,
+    cutoffHz: number,
+    pan: number
+  ): void {
+    const ctx = this.ensureContext();
+    const buf = this.decodedBuffers.get(key);
+
+    if (ctx && ctx.state === 'running' && buf) {
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = cutoffHz;
+      filter.Q.value = 0.65;
+
+      const gain = ctx.createGain();
+      const safePeak = Math.max(0.004, Math.min(1, peakVol));
+      const fadeIn = Math.min(0.24, durationSec * 0.25);
+      const fadeOutStart = Math.max(now + fadeIn, now + durationSec * 0.55);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(safePeak, now + fadeIn);
+      gain.gain.setValueAtTime(safePeak, fadeOutStart);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+      src.connect(filter);
+      if (typeof ctx.createStereoPanner === 'function' && pan !== 0) {
+        const panner = ctx.createStereoPanner();
+        panner.pan.value = Math.max(-1, Math.min(1, pan));
+        filter.connect(panner);
+        panner.connect(gain);
+      } else {
+        filter.connect(gain);
+      }
+      gain.connect(ctx.destination);
+
+      src.onended = () => {
+        this.activeEerieSources = this.activeEerieSources.filter((item) => item !== src);
+      };
+      this.activeEerieSources.push(src);
+      src.start(now, 0, Math.min(buf.duration, durationSec + 0.05));
+      return;
+    }
+
+    if (ctx) {
+      void this.loadAudioBuffer(key, ctx);
+    }
+
+    const el = new Audio(AUDIO_PATHS[key]);
+    const startVol = Math.min(1, peakVol);
+    el.volume = startVol;
+    const durationMs = Math.round(durationSec * 1000);
+    const stepMs = 60;
+    const steps = Math.max(1, Math.floor(durationMs / stepMs));
+    let tick = 0;
+
+    const timerId = window.setInterval(() => {
+      tick += 1;
+      const ratio = Math.max(0, 1 - tick / steps);
+      el.volume = Math.min(1, startVol * ratio);
+      if (tick >= steps) {
+        window.clearInterval(timerId);
+        el.pause();
+        this.activeEerieEls = this.activeEerieEls.filter((e) => e.el !== el);
+      }
+    }, stepMs);
+
+    this.activeEerieEls.push({ el, timerId });
+    el.onerror = () => {
+      window.clearInterval(timerId);
+      this.playSynthSfx(key, peakVol);
+    };
+    el.play().catch(() => {
+      window.clearInterval(timerId);
+      this.playSynthSfx(key, peakVol);
+    });
+  }
+
+  /**
+   * Plays a subtle, directional eerie sound cue (distant knocks, faint behind-you
+   * footsteps, or muffled hallway resonance) without loud jumpscare screams.
+   */
+  public playFieldEerieCue(inMinigame: boolean): void {
+    const rawVol = this.volumes.master * this.volumes.sfx;
+    if (rawVol <= 0.005 || typeof window === 'undefined') return;
+
+    this.phantomPanSide = -this.phantomPanSide;
+    const pan = this.phantomPanSide * (0.45 + Math.random() * 0.3);
+    const roll = Math.random();
+
+    if (roll < 0.35) {
+      this.playPhantomFootstep();
+    } else if (roll < 0.65) {
+      this.playSpatialCueBuffer(
+        'knock',
+        rawVol * (inMinigame ? 0.3 : 0.24),
+        1.35,
+        1150,
+        pan
+      );
+    } else if (roll < 0.87) {
+      this.playSpatialCueBuffer(
+        'wangweng',
+        rawVol * (inMinigame ? 0.24 : 0.19),
+        2.1,
+        1250,
+        pan
+      );
+    } else {
+      this.playSpatialCueBuffer('kontoodluk', rawVol * 0.16, 1.6, 920, pan);
+    }
   }
 
   private startSynthAmbient(): void {

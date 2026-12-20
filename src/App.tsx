@@ -45,6 +45,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const inGameplay = state.screen === 'cctv' || state.screen === 'field';
     soundManager.setAmbientRunning(state.screen === 'cctv' && inMonitorView);
+    soundManager.setFieldAmbientRunning(state.screen === 'field');
 
     if (!inGameplay) {
       soundManager.setHeartbeatLevel(0);
@@ -53,14 +54,17 @@ export const App: React.FC = () => {
 
     if (state.sanity < 20) {
       soundManager.setHeartbeatLevel(3);
-    } else if (state.sanity < 40) {
+    } else if (
+      state.sanity < 40 ||
+      (state.screen === 'field' && state.missionStage === 'minigame')
+    ) {
       soundManager.setHeartbeatLevel(2);
     } else if (state.screen === 'field') {
       soundManager.setHeartbeatLevel(1);
     } else {
       soundManager.setHeartbeatLevel(0);
     }
-  }, [state.screen, state.sanity, inMonitorView]);
+  }, [state.screen, state.sanity, state.missionStage, inMonitorView]);
 
   // Glitch SFX when cameras break on a new mission; Alert SFX on ignore warning
   useEffect(() => {

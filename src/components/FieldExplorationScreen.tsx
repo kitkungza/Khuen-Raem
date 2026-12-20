@@ -43,8 +43,9 @@ export const FieldExplorationScreen: React.FC<Props> = ({
   const { isFullscreen, supported: fullscreenSupported, toggleFullscreen } =
     useFullscreen();
 
-  // Preload field horror images so seamless backdrop swaps happen with zero blink
+  // Preload field horror images and eerie repair audio cues so swaps & soundscapes feel instant
   useEffect(() => {
+    soundManager.preloadFieldCues();
     for (const src of [
       FIELD_GHOST_IMAGE,
       FIELD_PEEK_GHOST_IMAGE,
@@ -73,13 +74,16 @@ export const FieldExplorationScreen: React.FC<Props> = ({
     }
   }, [state.fieldNodeIndex, state.activeMissionId, state.missionStage]);
 
-  // Occasional faint, brief footsteps echoing behind the player while out in the dark
+  // Atmospheric horror sound director while walking and actively repairing
   useEffect(() => {
     let timerId = 0;
+    const inMinigame = state.missionStage === 'minigame';
     const scheduleNext = () => {
-      const delayMs = 8500 + Math.floor(Math.random() * 6500);
+      const minMs = inMinigame ? 4500 : 6500;
+      const spanMs = inMinigame ? 4000 : 5000;
+      const delayMs = minMs + Math.floor(Math.random() * spanMs);
       timerId = window.setTimeout(() => {
-        soundManager.playPhantomFootstep();
+        soundManager.playFieldEerieCue(inMinigame);
         scheduleNext();
       }, delayMs);
     };
@@ -87,7 +91,30 @@ export const FieldExplorationScreen: React.FC<Props> = ({
 
     return () => {
       window.clearTimeout(timerId);
+    };
+  }, [state.missionStage]);
+
+  // Subtle directional sound cue on quiet hallway/stair node entry when no visual scare fires
+  useEffect(() => {
+    if (
+      state.fieldNodeIndex <= 0 ||
+      state.activeGhostFlashTh ||
+      state.pendingJumpscare
+    ) {
+      return;
+    }
+    if (Math.random() >= 0.6) return;
+    const timerId = window.setTimeout(() => {
+      soundManager.playFieldEerieCue(false);
+    }, 500);
+    return () => window.clearTimeout(timerId);
+  }, [state.fieldNodeIndex, state.activeMissionId]);
+
+  // Clean up all field footsteps and eerie cues on leaving field exploration
+  useEffect(() => {
+    return () => {
       soundManager.stopFootsteps();
+      soundManager.stopFieldCues();
     };
   }, []);
 
@@ -109,7 +136,7 @@ export const FieldExplorationScreen: React.FC<Props> = ({
     containerRef.current.style.setProperty('--mx', `${x}%`);
     containerRef.current.style.setProperty('--my', `${y}%`);
 
-    // Trigger edge-peek ghost scare when flashlight beam sweeps over the pillar edge
+    // Trigger rare edge-peek ghost scare when flashlight beam sweeps over the pillar edge
     const peek = currentNode.peekScare;
     if (
       peek &&
@@ -117,13 +144,17 @@ export const FieldExplorationScreen: React.FC<Props> = ({
       state.missionStage !== 'minigame' &&
       !state.pendingJumpscare
     ) {
-      const peekKey = `${mission.id}:${currentNode.id}:${state.missionStage}`;
+      const peekKey = `${mission.id}:${currentNode.id}`;
       if (!triggeredPeeksRef.current.has(peekKey)) {
         const z = peek.triggerZone;
         if (x >= z.xMin && x <= z.xMax && y >= z.yMin && y <= z.yMax) {
           triggeredPeeksRef.current.add(peekKey);
           soundManager.unlock();
-          soundManager.playSfx('jump01');
+          if (Math.random() >= (peek.chance ?? 1)) {
+            soundManager.playFieldEerieCue(false);
+            return;
+          }
+          soundManager.playSfx('wangweng');
           setActivePeek({
             imagePath: peek.imagePath,
             captionTh: peek.captionTh,

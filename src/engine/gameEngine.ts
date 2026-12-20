@@ -599,7 +599,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           const scareKey = `${mission.id}:${nextNode.id}`;
           if (!state.triggeredFieldScareKeys.includes(scareKey)) {
             const updatedKeys = [...state.triggeredFieldScareKeys, scareKey];
-            const nextSanity = Math.max(0, state.sanity - nextNode.scare.sanityDamage);
+            const rng = action.rng ?? Math.random;
 
             if (nextNode.scare.kind === 'heartbeat') {
               nextState = {
@@ -608,40 +608,51 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
                 feedbackText: nextNode.scare.captionTh,
                 feedbackTimerMs: 3600,
               };
-            } else if (nextNode.scare.kind === 'ghost_flash') {
+            } else if (rng() >= (nextNode.scare.chance ?? 1)) {
+              // Scare skipped by low probability -> eerie audio-only tension beat
               nextState = {
                 ...nextState,
                 triggeredFieldScareKeys: updatedKeys,
-                sanity: nextSanity,
-                activeGhostFlashTh: nextNode.scare.captionTh,
-                feedbackText: nextNode.scare.captionTh,
+                feedbackText: nextNode.scare.quietCaptionTh ?? nextNode.scare.captionTh,
                 feedbackTimerMs: 3600,
-                pendingJumpscare:
-                  nextSanity <= 0
-                    ? {
-                        sanityDamage: 0,
-                        captionTh: 'ค่าสติหมดลงกลางความมืด...',
-                        triggersSanityEnding: true,
-                        imagePath: FIELD_JUMPSCARE_IMAGE,
-                        sfx: 'scream',
-                        durationMs: 1350,
-                      }
-                    : null,
               };
-            } else if (nextNode.scare.kind === 'jumpscare') {
-              nextState = {
-                ...nextState,
-                triggeredFieldScareKeys: updatedKeys,
-                sanity: nextSanity,
-                pendingJumpscare: {
-                  sanityDamage: nextNode.scare.sanityDamage,
-                  captionTh: nextNode.scare.captionTh,
-                  triggersSanityEnding: nextSanity <= 0,
-                  imagePath: nextNode.scare.imagePath ?? FIELD_JUMPSCARE_IMAGE,
-                  sfx: 'longgirlscream',
-                  durationMs: 1350,
-                },
-              };
+            } else {
+              const nextSanity = Math.max(0, state.sanity - nextNode.scare.sanityDamage);
+              if (nextNode.scare.kind === 'ghost_flash') {
+                nextState = {
+                  ...nextState,
+                  triggeredFieldScareKeys: updatedKeys,
+                  sanity: nextSanity,
+                  activeGhostFlashTh: nextNode.scare.captionTh,
+                  feedbackText: nextNode.scare.captionTh,
+                  feedbackTimerMs: 3600,
+                  pendingJumpscare:
+                    nextSanity <= 0
+                      ? {
+                          sanityDamage: 0,
+                          captionTh: 'ค่าสติหมดลงกลางความมืด...',
+                          triggersSanityEnding: true,
+                          imagePath: FIELD_JUMPSCARE_IMAGE,
+                          sfx: 'scream',
+                          durationMs: 1350,
+                        }
+                      : null,
+                };
+              } else if (nextNode.scare.kind === 'jumpscare') {
+                nextState = {
+                  ...nextState,
+                  triggeredFieldScareKeys: updatedKeys,
+                  sanity: nextSanity,
+                  pendingJumpscare: {
+                    sanityDamage: nextNode.scare.sanityDamage,
+                    captionTh: nextNode.scare.captionTh,
+                    triggersSanityEnding: nextSanity <= 0,
+                    imagePath: nextNode.scare.imagePath ?? FIELD_JUMPSCARE_IMAGE,
+                    sfx: 'longgirlscream',
+                    durationMs: 1350,
+                  },
+                };
+              }
             }
           }
         }

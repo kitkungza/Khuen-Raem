@@ -37,12 +37,15 @@ export const MISSIONS: FieldMissionDef[] = [
           sanityDamage: 20,
           imagePath: '/assets/field/ghost_silhouette.jpg',
           captionTh: 'มีเงาดำตะคุ่ม ๆ ยืนนิ่งอยู่กลางโถง... ก่อนหายวับไป!',
+          chance: 0.4,
+          quietCaptionTh: 'เสียงก๊อกแก๊กดังเบา ๆ มาจากมุมมืดตรงทางเดิน...',
         },
         peekScare: {
           imagePath: '/assets/field/ghost_peek_edge.jpg',
           triggerZone: { xMin: 22, xMax: 48, yMin: 25, yMax: 75 },
           durationMs: 720,
           captionTh: 'มีหัวผีโผล่แอบมองจากขอบเสา... แล้วแวบหายไป!',
+          chance: 0.35,
         },
       },
       {
@@ -89,12 +92,15 @@ export const MISSIONS: FieldMissionDef[] = [
           sanityDamage: 35,
           imagePath: '/assets/field/field_jumpscare.jpg',
           captionTh: 'เสียงกระซิบดังข้างหู! มีบางอย่างโผล่พุ่งเข้าใส่แสงไฟฉาย!',
+          chance: 0.25,
+          quietCaptionTh: 'เหมือนมีเสียงกระซิบแผ่ว ๆ พัดผ่านข้างหูในความมืด...',
         },
         peekScare: {
           imagePath: '/assets/field/ghost_peek_edge.jpg',
           triggerZone: { xMin: 22, xMax: 48, yMin: 25, yMax: 75 },
           durationMs: 720,
           captionTh: 'มีหัวผีโผล่แอบมองจากขอบเสา... แล้วแวบหายไป!',
+          chance: 0.3,
         },
       },
       {
@@ -141,12 +147,15 @@ export const MISSIONS: FieldMissionDef[] = [
           sanityDamage: 25,
           imagePath: '/assets/field/ghost_silhouette.jpg',
           captionTh: 'เงาสีดำยืนจ้องอยู่กลางโถงบันได!',
+          chance: 0.4,
+          quietCaptionTh: 'เสียงเคาะเบา ๆ ดังสะท้อนมาจากชั้นบน...',
         },
         peekScare: {
           imagePath: '/assets/field/ghost_peek_edge.jpg',
           triggerZone: { xMin: 22, xMax: 48, yMin: 25, yMax: 75 },
           durationMs: 720,
           captionTh: 'มีหัวผีโผล่แอบมองจากขอบเสา... แล้วแวบหายไป!',
+          chance: 0.35,
         },
       },
       {

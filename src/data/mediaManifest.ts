@@ -31,6 +31,7 @@ export const AUDIO_PATHS = {
   wangweng: '/assets/audio/wangweng.mp3',
   longgirlscream: '/assets/audio/longgirlscream.mp3',
   scream: '/assets/audio/scream.mp3',
+  wind: '/assets/audio/wind.mp3',
 } as const;
 
 export type AudioKey = keyof typeof AUDIO_PATHS;

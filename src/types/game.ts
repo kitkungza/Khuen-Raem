@@ -115,6 +115,8 @@ export interface FieldNodeDef {
     sanityDamage: number;
     captionTh: string;
     imagePath?: string;
+    chance?: number;
+    quietCaptionTh?: string;
   };
   peekScare?: {
     imagePath: string;
@@ -126,6 +128,7 @@ export interface FieldNodeDef {
     };
     durationMs?: number;
     captionTh: string;
+    chance?: number;
   };
 }
 
@@ -210,7 +213,7 @@ export type GameAction =
   | { type: 'REPORT_AT_POINT'; xPct: number; yPct: number }
   | { type: 'DRINK_COFFEE' }
   | { type: 'ENTER_FIELD_MISSION' }
-  | { type: 'FIELD_MOVE_FORWARD' }
+  | { type: 'FIELD_MOVE_FORWARD'; rng?: () => number }
   | { type: 'FIELD_TURN_BACK' }
   | { type: 'COMPLETE_REPAIR_MINIGAME' }
   | { type: 'DISMISS_GHOST_FLASH' }

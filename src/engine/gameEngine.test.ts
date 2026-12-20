@@ -226,7 +226,7 @@ describe('khuen-raem gameEngine', () => {
     state = { ...state, sanity: 30 };
     state = gameReducer(state, { type: 'ENTER_FIELD_MISSION' });
     state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD' }); // node 1 (heartbeat)
-    state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD' }); // node 2 (jumpscare -35 -> 0)
+    state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD', rng: () => 0.05 }); // node 2 (rare jumpscare hits -> -35 -> 0)
     expect(state.sanity).toBe(0);
     expect(state.pendingJumpscare?.triggersSanityEnding).toBe(true);
 
@@ -602,5 +602,46 @@ describe('khuen-raem gameEngine', () => {
     });
     expect(homeState.activeAnomalies).toHaveLength(0);
     expect(homeState.brokenCameras).toHaveLength(0);
+  });
+
+  it('makes field jumpscares rare via chance roll and delivers quiet tension caption when skipped', () => {
+    let quietState: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: 210,
+      sanity: 100,
+    };
+    quietState = gameReducer(quietState, {
+      type: 'DEV_TRIGGER_MISSION',
+      missionId: 'mission_f3_camera',
+    });
+    quietState = gameReducer(quietState, { type: 'ENTER_FIELD_MISSION' });
+    quietState = gameReducer(quietState, { type: 'FIELD_MOVE_FORWARD' }); // node 1
+    quietState = gameReducer(quietState, {
+      type: 'FIELD_MOVE_FORWARD',
+      rng: () => 0.95, // above 0.25 chance -> skip jumpscare
+    });
+    expect(quietState.pendingJumpscare).toBeNull();
+    expect(quietState.sanity).toBe(100);
+    expect(quietState.feedbackText).toContain('เสียงกระซิบ');
+
+    let rareHitState: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: 210,
+      sanity: 100,
+    };
+    rareHitState = gameReducer(rareHitState, {
+      type: 'DEV_TRIGGER_MISSION',
+      missionId: 'mission_f3_camera',
+    });
+    rareHitState = gameReducer(rareHitState, { type: 'ENTER_FIELD_MISSION' });
+    rareHitState = gameReducer(rareHitState, { type: 'FIELD_MOVE_FORWARD' }); // node 1
+    rareHitState = gameReducer(rareHitState, {
+      type: 'FIELD_MOVE_FORWARD',
+      rng: () => 0.05, // below 0.25 chance -> triggers rare field jumpscare
+    });
+    expect(rareHitState.pendingJumpscare?.imagePath).toBe('/assets/field/field_jumpscare.jpg');
+    expect(rareHitState.sanity).toBe(65);
   });
 });
