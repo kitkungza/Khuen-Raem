@@ -10,6 +10,7 @@ import {
 } from '../engine/gameEngine';
 import { AudioKey } from '../data/mediaManifest';
 import { soundManager } from '../engine/soundManager';
+import { useFullscreen } from '../hooks/useFullscreen';
 import { CameraId, GameState, HitboxRect } from '../types/game';
 import { PlaceholderCameraScene } from './PlaceholderCameraScene';
 import { SanityPulseGauge } from './SanityPulseGauge';
@@ -54,6 +55,9 @@ export const CctvMonitorScreen: React.FC<Props> = ({
     progress: number;
   } | null>(null);
   const holdCoordsRef = useRef<{ xPct: number; yPct: number } | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
+  const { isFullscreen, supported: fullscreenSupported, toggleFullscreen } =
+    useFullscreen();
 
   const [devDragStart, setDevDragStart] = useState<{ x: number; y: number } | null>(
     null
@@ -172,8 +176,17 @@ export const CctvMonitorScreen: React.FC<Props> = ({
     return { xPct, yPct };
   };
 
+  const cancelHold = () => {
+    activePointerIdRef.current = null;
+    holdCoordsRef.current = null;
+    setHoldState(null);
+  };
+
   const handleViewportPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || state.rulesOpen || state.pendingJumpscare) return;
+    if (!e.isPrimary || e.button !== 0 || state.rulesOpen || state.pendingJumpscare) {
+      return;
+    }
+    e.preventDefault();
     soundManager.unlock();
     const { xPct, yPct } = toPctCoords(e.clientX, e.clientY);
 
@@ -188,6 +201,12 @@ export const CctvMonitorScreen: React.FC<Props> = ({
       return;
     }
 
+    activePointerIdRef.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore pointer capture errors on synthetic events
+    }
     holdCoordsRef.current = { xPct, yPct };
     setHoldState({ xPct, yPct, progress: 0 });
   };
@@ -203,7 +222,7 @@ export const CctvMonitorScreen: React.FC<Props> = ({
     });
   };
 
-  const handleViewportPointerUp = () => {
+  const handleViewportPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (devDrawEnabled && devDragStart && devPreviewRect) {
       if (devPreviewRect.w >= 2 && devPreviewRect.h >= 2) {
         onDrawnHitbox?.(devPreviewRect);
@@ -211,9 +230,23 @@ export const CctvMonitorScreen: React.FC<Props> = ({
       setDevDragStart(null);
       return;
     }
+    if (
+      activePointerIdRef.current !== null &&
+      e.pointerId !== activePointerIdRef.current
+    ) {
+      return;
+    }
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore if already released
+    }
     if (holdState && holdState.progress < 1) {
-      holdCoordsRef.current = null;
-      setHoldState(null);
+      cancelHold();
+    } else {
+      activePointerIdRef.current = null;
     }
   };
 
@@ -265,10 +298,14 @@ export const CctvMonitorScreen: React.FC<Props> = ({
             onPointerDown={handleViewportPointerDown}
             onPointerMove={handleViewportPointerMove}
             onPointerUp={handleViewportPointerUp}
-            onPointerLeave={() => {
-              holdCoordsRef.current = null;
-              setHoldState(null);
-              setDevDragStart(null);
+            onPointerCancel={handleViewportPointerUp}
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'mouse' && activePointerIdRef.current === null) {
+                cancelHold();
+                setDevDragStart(null);
+              }
             }}
           >
             <PlaceholderCameraScene
@@ -486,6 +523,17 @@ export const CctvMonitorScreen: React.FC<Props> = ({
           >
             📄 กฎ 4 ข้อ [TAB]
           </button>
+
+          {fullscreenSupported && (
+            <button
+              type="button"
+              className="btn-desk"
+              onClick={toggleFullscreen}
+              title={isFullscreen ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ'}
+            >
+              {isFullscreen ? '⤢ ออกเต็มจอ' : '⛶ เต็มจอ'}
+            </button>
+          )}
 
           {activeMission && (
             <button

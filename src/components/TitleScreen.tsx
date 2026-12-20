@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { getCameraById } from '../data/cameras';
 import { soundManager } from '../engine/soundManager';
+import { useFullscreen } from '../hooks/useFullscreen';
 import { AudioSettings } from '../types/game';
 import { PlaceholderCameraScene } from './PlaceholderCameraScene';
 
@@ -13,9 +14,7 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
   const [volumes, setVolumes] = useState<AudioSettings>(() =>
     soundManager.getVolumes()
   );
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(
-    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
-  );
+  const { isFullscreen, toggleFullscreen } = useFullscreen();
 
   const titleCam = getCameraById('CAM-01');
 
@@ -23,21 +22,6 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
     const next = { ...volumes, [key]: value };
     setVolumes(next);
     soundManager.setVolumes({ [key]: value });
-  };
-
-  const toggleFullscreen = () => {
-    soundManager.unlock();
-    if (!document.fullscreenElement) {
-      document.documentElement
-        .requestFullscreen()
-        .then(() => setIsFullscreen(true))
-        .catch(() => undefined);
-    } else {
-      document
-        .exitFullscreen()
-        .then(() => setIsFullscreen(false))
-        .catch(() => undefined);
-    }
   };
 
   const handleStart = () => {

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { formatShiftTime } from '../engine/gameEngine';
 import { soundManager } from '../engine/soundManager';
+import { useFullscreen } from '../hooks/useFullscreen';
 import { GameState } from '../types/game';
 
 interface Props {
@@ -66,6 +67,8 @@ export const GuardRoomScreen: React.FC<Props> = ({
 }) => {
   const [hovered, setHovered] = useState<LayerId | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const { isFullscreen, supported: fullscreenSupported, toggleFullscreen } =
+    useFullscreen();
 
   useEffect(() => {
     if (!notice) return;
@@ -118,7 +121,11 @@ export const GuardRoomScreen: React.FC<Props> = ({
         </defs>
       </svg>
 
-      <div className="guard-room-stage">
+      <div
+        className="guard-room-stage"
+        onContextMenu={(e) => e.preventDefault()}
+        onDragStart={(e) => e.preventDefault()}
+      >
         <img
           src={GUARD_ROOM_IMG}
           alt="ห้องยาม"
@@ -160,7 +167,20 @@ export const GuardRoomScreen: React.FC<Props> = ({
 
       <div className="guard-hud-top">
         <span>{formatShiftTime(state.shiftMinutes)} น.</span>
-        <span>สติ {Math.round(state.sanity)}% | กาแฟ {state.coffeeRemaining}</span>
+        <div className="guard-hud-right">
+          <span>
+            สติ {Math.round(state.sanity)}% | กาแฟ {state.coffeeRemaining}
+          </span>
+          {fullscreenSupported && (
+            <button
+              type="button"
+              className="btn-fullscreen-mini"
+              onClick={toggleFullscreen}
+            >
+              {isFullscreen ? '⤢ ออกเต็มจอ' : '⛶ เต็มจอ'}
+            </button>
+          )}
+        </div>
       </div>
 
       {toastText && <div className="guard-notice-toast">{toastText}</div>}

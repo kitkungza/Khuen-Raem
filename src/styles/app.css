@@ -2,6 +2,7 @@
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: var(--bg-crt);
   color: var(--text-primary);
   overflow: hidden;
@@ -704,6 +705,10 @@
   height: min(100cqh, calc(100cqw * 9 / 16));
   cursor: crosshair;
   overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .cctv-scene-img {
@@ -711,6 +716,11 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
   filter: contrast(1.1) saturate(0.68) brightness(0.96);
 }
 
@@ -1038,6 +1048,7 @@
   height: 100%;
   background: #020302;
   overflow: hidden;
+  touch-action: none;
   --mx: 50%;
   --my: 50%;
 }
@@ -2015,10 +2026,142 @@
   .chapter-select-shell {
     grid-template-columns: 1fr;
     height: auto;
-    max-height: calc(100vh - 88px);
+    max-height: calc(100dvh - 88px);
     overflow-y: auto;
   }
   .chapter-meta-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== FULLSCREEN MINI BUTTON & MOBILE POLISH ==================== */
+.topbar-right-cluster,
+.guard-hud-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-fullscreen-mini {
+  pointer-events: auto;
+  padding: 5px 11px;
+  background: rgba(11, 16, 13, 0.88);
+  border: 1px solid #35473b;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.btn-fullscreen-mini:hover,
+.btn-fullscreen-mini:focus-visible {
+  border-color: var(--color-warning);
+  background: rgba(224, 159, 62, 0.16);
+  outline: none;
+}
+
+@media (max-aspect-ratio: 4/3) {
+  .guard-room-stage {
+    width: 100vw;
+    max-height: 100dvh;
+  }
+}
+
+@media (max-width: 768px), (max-height: 540px) {
+  .topbar-hide-mobile {
+    display: none;
+  }
+
+  .title-dvr-topbar {
+    top: 10px;
+    left: 14px;
+    right: 14px;
+    font-size: 11px;
+    padding-bottom: 6px;
+  }
+
+  .title-menu-panel {
+    margin: 0 14px;
+    padding: 18px 18px;
+    max-width: calc(100vw - 28px);
+  }
+
+  .cctv-workspace {
+    padding: 4px 6px 0;
+    gap: 4px;
+  }
+
+  .crt-hardware-shell {
+    padding: 4px 5px 0;
+    border-radius: 8px;
+  }
+
+  .crt-bezel-chin {
+    display: none;
+  }
+
+  .cctv-topbar {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .cctv-cam-label {
+    font-size: 13px;
+  }
+
+  .cctv-clock {
+    font-size: 14px;
+  }
+
+  .objective-bar {
+    padding: 3px 10px;
+    font-size: 12px;
+  }
+
+  .objective-phase-pill {
+    display: none;
+  }
+
+  .cctv-bottom-strip {
+    padding: 5px 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .false-report-meter {
+    flex-shrink: 0;
+    font-size: 11px;
+  }
+
+  .cam-switcher-row {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .cam-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .security-desk-bar {
+    padding: 6px 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .btn-desk {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .btn-desk-mission {
+    padding: 6px 10px;
+    font-size: 12px;
   }
 }

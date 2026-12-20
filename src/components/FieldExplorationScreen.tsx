@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { FIELD_GHOST_IMAGE } from '../data/mediaManifest';
 import { getMissionById } from '../data/missions';
 import { soundManager } from '../engine/soundManager';
+import { useFullscreen } from '../hooks/useFullscreen';
 import { GameState } from '../types/game';
 import { BreakerMinigame } from './BreakerMinigame';
 import { CameraRepairMinigame } from './CameraRepairMinigame';
@@ -27,6 +28,8 @@ export const FieldExplorationScreen: React.FC<Props> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mission = getMissionById(state.activeMissionId);
+  const { isFullscreen, supported: fullscreenSupported, toggleFullscreen } =
+    useFullscreen();
 
   useEffect(() => {
     if (!state.activeGhostFlashTh) return;
@@ -45,11 +48,11 @@ export const FieldExplorationScreen: React.FC<Props> = ({
   const isReturning = state.missionStage === 'returning';
   const lowSanity = state.sanity < 40;
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const updateFlashlight = (clientX: number, clientY: number) => {
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect || !containerRef.current) return;
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    const x = ((clientX - rect.left) / rect.width) * 100;
+    const y = ((clientY - rect.top) / rect.height) * 100;
     containerRef.current.style.setProperty('--mx', `${x}%`);
     containerRef.current.style.setProperty('--my', `${y}%`);
   };
@@ -58,7 +61,9 @@ export const FieldExplorationScreen: React.FC<Props> = ({
     <div
       ref={containerRef}
       className={`field-screen ${lowSanity ? 'low-sanity-shake' : ''}`}
-      onMouseMove={handleMouseMove}
+      onPointerMove={(e) => updateFlashlight(e.clientX, e.clientY)}
+      onPointerDown={(e) => updateFlashlight(e.clientX, e.clientY)}
+      onContextMenu={(e) => e.preventDefault()}
     >
       <div className="field-backdrop">
         <PlaceholderFieldScene node={currentNode} />
@@ -187,6 +192,15 @@ export const FieldExplorationScreen: React.FC<Props> = ({
             </span>
           )}
         </button>
+        {fullscreenSupported && (
+          <button
+            type="button"
+            className="btn-desk"
+            onClick={toggleFullscreen}
+          >
+            {isFullscreen ? '⤢ ออกเต็มจอ' : '⛶ เต็มจอ'}
+          </button>
+        )}
       </div>
 
       {/* Minigame Modal Overlay */}

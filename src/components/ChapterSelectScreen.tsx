@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CHAPTERS, ChapterDef } from '../data/chapters';
 import { soundManager } from '../engine/soundManager';
+import { useFullscreen } from '../hooks/useFullscreen';
 
 interface Props {
   onSelectChapter: (chapter: ChapterDef) => void;
@@ -13,6 +14,8 @@ export const ChapterSelectScreen: React.FC<Props> = ({
 }) => {
   const [selectedId, setSelectedId] = useState<ChapterDef['id']>('ch1');
   const [shotIndex, setShotIndex] = useState(0);
+  const { isFullscreen, supported: fullscreenSupported, toggleFullscreen } =
+    useFullscreen();
 
   const selectedChapter =
     CHAPTERS.find((c) => c.id === selectedId) ?? CHAPTERS[0];
@@ -61,7 +64,18 @@ export const ChapterSelectScreen: React.FC<Props> = ({
           <span className="rec-dot" />
           ARCHIVE // เลือกพื้นที่เข้าเวร (SELECT CHAPTER)
         </span>
-        <span>DVR-TH2004 // วิทยาลัยอาชีวศึกษา</span>
+        <div className="topbar-right-cluster">
+          <span className="topbar-hide-mobile">DVR-TH2004 // วิทยาลัยอาชีวศึกษา</span>
+          {fullscreenSupported && (
+            <button
+              type="button"
+              className="btn-fullscreen-mini"
+              onClick={toggleFullscreen}
+            >
+              {isFullscreen ? '⤢ ออกเต็มจอ' : '⛶ เต็มจอ'}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="chapter-select-shell">

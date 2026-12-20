@@ -325,6 +325,10 @@ export const PlaceholderCameraScene: React.FC<Props> = ({
         loop
         muted
         playsInline
+        controls={false}
+        disablePictureInPicture
+        draggable={false}
+        onContextMenu={(e) => e.preventDefault()}
         onError={() => setVideoFailed(true)}
       />
     );
@@ -336,6 +340,9 @@ export const PlaceholderCameraScene: React.FC<Props> = ({
         src={imageSrc}
         alt={camera.nameTh}
         className="cctv-scene-img"
+        draggable={false}
+        onContextMenu={(e) => e.preventDefault()}
+        onDragStart={(e) => e.preventDefault()}
         onError={() => setImgFailed(true)}
       />
     );
