@@ -51,7 +51,15 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
 
       <div className="title-menu-panel">
         <div className="title-kicker">BUILDING 06 // NIGHT WATCH SYSTEM</div>
-        <h1 className="title-heading">คืนแรม</h1>
+        <div className="title-logo-wrap">
+          <img
+            src="/assets/brand/khuen_raem_logo.jpg"
+            alt="KHUEN RAEM คืนแรม"
+            className="title-logo-img"
+            draggable={false}
+          />
+          <h1 className="sr-only">คืนแรม (KHUEN RAEM)</h1>
+        </div>
         <p className="title-subtitle">
           บทที่ 1: อาคาร 6 (Web Demo) — เข้าเวรกะกลางคืน 23:30 – 06:00 น.
           <br />
