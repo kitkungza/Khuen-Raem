@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { RULES_PAPER_CONTENT } from '../data/rulesContent';
+import { soundManager } from '../engine/soundManager';
 
 interface Props {
   isIntro: boolean;
@@ -7,6 +8,10 @@ interface Props {
 }
 
 export const RulesPaperModal: React.FC<Props> = ({ isIntro, onClose }) => {
+  useEffect(() => {
+    soundManager.playSfx('paper');
+  }, []);
+
   return (
     <div className="modal-backdrop rules-paper-stage" role="dialog" aria-modal="true">
       <article className="rules-paper">

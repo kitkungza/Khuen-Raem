@@ -112,25 +112,28 @@ function pickAnomalyToSpawn(
   }
 
   const occupiedCams = new Set<CameraId>([
+    state.currentCamera,
     ...state.brokenCameras,
     ...state.activeAnomalies.map((a) => a.cameraId),
   ]);
 
   const maxLevel = getAllowedMaxLevel(shiftMinutes);
-  let candidates = ANOMALIES.filter(
-    (a) =>
-      !a.noRandomSpawn &&
-      !occupiedCams.has(a.cameraId) &&
-      a.level <= maxLevel &&
-      !state.resolvedAnomalyIds.includes(a.id)
-  );
-
-  // Allow recycling previously seen anomalies once pool narrows later in the night
-  if (candidates.length === 0) {
-    candidates = ANOMALIES.filter(
-      (a) => !a.noRandomSpawn && !occupiedCams.has(a.cameraId) && a.level <= maxLevel
-    );
-  }
+  const candidates = ANOMALIES.filter((a) => {
+    if (a.noRandomSpawn || occupiedCams.has(a.cameraId) || a.level > maxLevel) {
+      return false;
+    }
+    if (state.resolvedAnomalyIds.includes(a.id)) {
+      return false;
+    }
+    if (
+      a.onReportBreakCameraMissionId &&
+      (state.activeMissionId === a.onReportBreakCameraMissionId ||
+        state.completedMissionIds.includes(a.onReportBreakCameraMissionId))
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   if (candidates.length === 0) {
     return null;

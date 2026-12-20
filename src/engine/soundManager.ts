@@ -30,6 +30,9 @@ class SoundManager {
   private brokenNoiseEl: HTMLAudioElement | null = null;
   private brokenNoiseRunning = false;
 
+  private glitchEl: HTMLAudioElement | null = null;
+  private glitchRunning = false;
+
   private fieldAmbientEl: HTMLAudioElement | null = null;
   private fieldAmbientRunning = false;
 
@@ -181,6 +184,31 @@ class SoundManager {
     }
     this.brokenNoiseEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.55);
     this.brokenNoiseEl.play().catch(() => undefined);
+  }
+
+  public setGlitchRunning(running: boolean): void {
+    if (this.glitchRunning === running) return;
+    this.glitchRunning = running;
+
+    if (!running) {
+      if (this.glitchEl) {
+        this.glitchEl.pause();
+        this.glitchEl.currentTime = 0;
+      }
+      return;
+    }
+
+    if (!this.glitchEl) {
+      const el = new Audio(AUDIO_PATHS.tvGlitch);
+      el.loop = true;
+      this.glitchEl = el;
+    }
+    this.glitchEl.currentTime = 0;
+    this.glitchEl.volume = Math.min(
+      1,
+      this.volumes.master * this.volumes.sfx * (SFX_GAIN_SCALE.tvGlitch ?? 0.85)
+    );
+    this.glitchEl.play().catch(() => undefined);
   }
 
   public setFieldAmbientRunning(running: boolean): void {
