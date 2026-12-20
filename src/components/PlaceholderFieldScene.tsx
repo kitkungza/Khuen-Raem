@@ -3,21 +3,27 @@ import { FieldNodeDef } from '../types/game';
 
 interface Props {
   node: FieldNodeDef;
+  overrideImagePath?: string;
 }
 
-export const PlaceholderFieldScene: React.FC<Props> = ({ node }) => {
+export const PlaceholderFieldScene: React.FC<Props> = ({
+  node,
+  overrideImagePath,
+}) => {
+  const activeSrc = overrideImagePath ?? node.imagePath;
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
-  }, [node.imagePath]);
+  }, [activeSrc]);
 
   if (!imgFailed) {
     return (
       <img
-        src={node.imagePath}
+        src={activeSrc}
         alt={node.labelTh}
         className="cctv-scene-img"
+        draggable={false}
         onError={() => setImgFailed(true)}
       />
     );

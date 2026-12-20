@@ -29,13 +29,20 @@ export const MISSIONS: FieldMissionDef[] = [
       },
       {
         id: 'f2_node_2',
-        labelTh: 'ทางเดินมืดหน้าห้องเรียน ชั้น 2',
-        imagePath: '/assets/field/hall_f2_dark.jpg',
+        labelTh: 'โถงหน้าบันได ชั้น 2',
+        imagePath: '/assets/field/hall_f3_dark.jpg',
         preset: 'corridor_dark',
         scare: {
           kind: 'ghost_flash',
           sanityDamage: 20,
-          captionTh: 'มีเงาคนยืนนิ่งอยู่ปลายทางเดิน ก่อนหายวับไป!',
+          imagePath: '/assets/field/ghost_silhouette.jpg',
+          captionTh: 'มีเงาดำตะคุ่ม ๆ ยืนนิ่งอยู่กลางโถง... ก่อนหายวับไป!',
+        },
+        peekScare: {
+          imagePath: '/assets/field/ghost_peek_edge.jpg',
+          triggerZone: { xMin: 22, xMax: 48, yMin: 25, yMax: 75 },
+          durationMs: 720,
+          captionTh: 'มีหัวผีโผล่แอบมองจากขอบเสา... แล้วแวบหายไป!',
         },
       },
       {
@@ -80,7 +87,14 @@ export const MISSIONS: FieldMissionDef[] = [
         scare: {
           kind: 'jumpscare',
           sanityDamage: 35,
-          captionTh: 'เสียงกระซิบดังข้างหู! มีบางอย่างโผล่พุ่งผ่านแสงไฟฉาย!',
+          imagePath: '/assets/field/field_jumpscare.jpg',
+          captionTh: 'เสียงกระซิบดังข้างหู! มีบางอย่างโผล่พุ่งเข้าใส่แสงไฟฉาย!',
+        },
+        peekScare: {
+          imagePath: '/assets/field/ghost_peek_edge.jpg',
+          triggerZone: { xMin: 22, xMax: 48, yMin: 25, yMax: 75 },
+          durationMs: 720,
+          captionTh: 'มีหัวผีโผล่แอบมองจากขอบเสา... แล้วแวบหายไป!',
         },
       },
       {
@@ -125,7 +139,14 @@ export const MISSIONS: FieldMissionDef[] = [
         scare: {
           kind: 'ghost_flash',
           sanityDamage: 25,
-          captionTh: 'เงาสีดำยืนจ้องอยู่ข้างถังดับเพลิงตรงโถงบันได!',
+          imagePath: '/assets/field/ghost_silhouette.jpg',
+          captionTh: 'เงาสีดำยืนจ้องอยู่กลางโถงบันได!',
+        },
+        peekScare: {
+          imagePath: '/assets/field/ghost_peek_edge.jpg',
+          triggerZone: { xMin: 22, xMax: 48, yMin: 25, yMax: 75 },
+          durationMs: 720,
+          captionTh: 'มีหัวผีโผล่แอบมองจากขอบเสา... แล้วแวบหายไป!',
         },
       },
       {

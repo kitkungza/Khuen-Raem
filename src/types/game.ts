@@ -114,6 +114,18 @@ export interface FieldNodeDef {
     kind: FieldNodeScareKind;
     sanityDamage: number;
     captionTh: string;
+    imagePath?: string;
+  };
+  peekScare?: {
+    imagePath: string;
+    triggerZone: {
+      xMin: number;
+      xMax: number;
+      yMin: number;
+      yMax: number;
+    };
+    durationMs?: number;
+    captionTh: string;
   };
 }
 

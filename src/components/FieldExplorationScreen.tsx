@@ -1,5 +1,9 @@
-import React, { useEffect, useRef } from 'react';
-import { FIELD_GHOST_IMAGE } from '../data/mediaManifest';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  FIELD_GHOST_IMAGE,
+  FIELD_JUMPSCARE_IMAGE,
+  FIELD_PEEK_GHOST_IMAGE,
+} from '../data/mediaManifest';
 import { getMissionById } from '../data/missions';
 import { soundManager } from '../engine/soundManager';
 import { useFullscreen } from '../hooks/useFullscreen';
@@ -27,16 +31,47 @@ export const FieldExplorationScreen: React.FC<Props> = ({
   onDismissGhostFlash,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const onDismissGhostFlashRef = useRef(onDismissGhostFlash);
+  onDismissGhostFlashRef.current = onDismissGhostFlash;
+  const triggeredPeeksRef = useRef<Set<string>>(new Set());
+  const peekTimerRef = useRef<number | null>(null);
+  const [activePeek, setActivePeek] = useState<{
+    imagePath: string;
+    captionTh: string;
+  } | null>(null);
   const mission = getMissionById(state.activeMissionId);
   const { isFullscreen, supported: fullscreenSupported, toggleFullscreen } =
     useFullscreen();
 
+  // Preload field horror images so seamless backdrop swaps happen with zero blink
+  useEffect(() => {
+    for (const src of [
+      FIELD_GHOST_IMAGE,
+      FIELD_PEEK_GHOST_IMAGE,
+      FIELD_JUMPSCARE_IMAGE,
+    ]) {
+      const img = new Image();
+      img.src = src;
+    }
+  }, []);
+
   useEffect(() => {
     if (!state.activeGhostFlashTh) return;
-    soundManager.playSfx('alert');
-    const timer = window.setTimeout(onDismissGhostFlash, 1300);
+    soundManager.playSfx('wangweng');
+    const timer = window.setTimeout(() => {
+      onDismissGhostFlashRef.current();
+    }, 1350);
     return () => window.clearTimeout(timer);
-  }, [state.activeGhostFlashTh, onDismissGhostFlash]);
+  }, [state.activeGhostFlashTh]);
+
+  // Clear peek scare cleanly if leaving the node
+  useEffect(() => {
+    setActivePeek(null);
+    if (peekTimerRef.current !== null) {
+      window.clearTimeout(peekTimerRef.current);
+      peekTimerRef.current = null;
+    }
+  }, [state.fieldNodeIndex, state.activeMissionId, state.missionStage]);
 
   // Occasional faint, brief footsteps echoing behind the player while out in the dark
   useEffect(() => {
@@ -73,7 +108,44 @@ export const FieldExplorationScreen: React.FC<Props> = ({
     const y = ((clientY - rect.top) / rect.height) * 100;
     containerRef.current.style.setProperty('--mx', `${x}%`);
     containerRef.current.style.setProperty('--my', `${y}%`);
+
+    // Trigger edge-peek ghost scare when flashlight beam sweeps over the pillar edge
+    const peek = currentNode.peekScare;
+    if (
+      peek &&
+      !state.activeGhostFlashTh &&
+      state.missionStage !== 'minigame' &&
+      !state.pendingJumpscare
+    ) {
+      const peekKey = `${mission.id}:${currentNode.id}:${state.missionStage}`;
+      if (!triggeredPeeksRef.current.has(peekKey)) {
+        const z = peek.triggerZone;
+        if (x >= z.xMin && x <= z.xMax && y >= z.yMin && y <= z.yMax) {
+          triggeredPeeksRef.current.add(peekKey);
+          soundManager.unlock();
+          soundManager.playSfx('jump01');
+          setActivePeek({
+            imagePath: peek.imagePath,
+            captionTh: peek.captionTh,
+          });
+          if (peekTimerRef.current !== null) {
+            window.clearTimeout(peekTimerRef.current);
+          }
+          peekTimerRef.current = window.setTimeout(() => {
+            setActivePeek(null);
+            peekTimerRef.current = null;
+          }, peek.durationMs ?? 720);
+        }
+      }
+    }
   };
+
+  // Seamless full-backdrop swap for ghost_flash silhouette or flashlight edge-peek
+  const backdropOverride = state.activeGhostFlashTh
+    ? currentNode.scare?.imagePath ?? FIELD_GHOST_IMAGE
+    : activePeek?.imagePath;
+
+  const activeHorrorCaption = state.activeGhostFlashTh ?? activePeek?.captionTh;
 
   return (
     <div
@@ -84,7 +156,10 @@ export const FieldExplorationScreen: React.FC<Props> = ({
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="field-backdrop">
-        <PlaceholderFieldScene node={currentNode} />
+        <PlaceholderFieldScene
+          node={currentNode}
+          overrideImagePath={backdropOverride}
+        />
       </div>
 
       {/* Flashlight Radial Mask */}
@@ -99,38 +174,32 @@ export const FieldExplorationScreen: React.FC<Props> = ({
         {currentNode.labelTh} ({state.fieldNodeIndex + 1}/{mission.nodes.length})
       </div>
 
-      {/* Ghost flash silhouette */}
-      {state.activeGhostFlashTh && (
-        <div className="ghost-flash-overlay">
-          <img
-            src={FIELD_GHOST_IMAGE}
-            alt="เงาปริศนา"
-            style={{
-              maxHeight: '64vh',
-              opacity: 0.72,
-              filter: 'contrast(1.4)',
-            }}
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.display = 'none';
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '22%',
-              padding: '8px 18px',
-              background: 'rgba(7,10,8,0.86)',
-              border: '1px solid var(--color-danger)',
-              color: 'var(--color-danger)',
-              fontWeight: 700,
-            }}
-          >
-            {state.activeGhostFlashTh}
-          </div>
+      {/* Subtle red scare caption when ghost silhouette or edge-peek flashes */}
+      {activeHorrorCaption && (
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: 136,
+            transform: 'translateX(-50%)',
+            zIndex: 25,
+            padding: '8px 18px',
+            background: 'rgba(7,10,8,0.88)',
+            border: '1px solid var(--color-danger)',
+            color: 'var(--color-danger)',
+            fontWeight: 700,
+            pointerEvents: 'none',
+            whiteSpace: 'nowrap',
+            maxWidth: '92vw',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {activeHorrorCaption}
         </div>
       )}
 
-      {state.feedbackText && !state.activeGhostFlashTh && (
+      {state.feedbackText && !activeHorrorCaption && (
         <div
           className="cctv-feedback-toast"
           style={{ bottom: 132, zIndex: 24 }}

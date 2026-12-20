@@ -1,5 +1,6 @@
 import { ANOMALIES, getAnomalyById } from '../data/anomalies';
 import { CAMERAS } from '../data/cameras';
+import { FIELD_JUMPSCARE_IMAGE } from '../data/mediaManifest';
 import { getMissionById, MISSIONS } from '../data/missions';
 import {
   ActiveAnomaly,
@@ -621,6 +622,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
                         sanityDamage: 0,
                         captionTh: 'ค่าสติหมดลงกลางความมืด...',
                         triggersSanityEnding: true,
+                        imagePath: FIELD_JUMPSCARE_IMAGE,
+                        sfx: 'scream',
+                        durationMs: 1350,
                       }
                     : null,
               };
@@ -633,6 +637,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
                   sanityDamage: nextNode.scare.sanityDamage,
                   captionTh: nextNode.scare.captionTh,
                   triggersSanityEnding: nextSanity <= 0,
+                  imagePath: nextNode.scare.imagePath ?? FIELD_JUMPSCARE_IMAGE,
+                  sfx: 'longgirlscream',
+                  durationMs: 1350,
                 },
               };
             }
@@ -810,6 +817,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             sanityDamage: 0,
             captionTh: '[DEV] ทดสอบค่าสติหมด',
             triggersSanityEnding: true,
+            imagePath: FIELD_JUMPSCARE_IMAGE,
+            sfx: 'scream',
+            durationMs: 1350,
           },
         };
       }

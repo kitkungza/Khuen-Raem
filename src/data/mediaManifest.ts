@@ -35,7 +35,9 @@ export const AUDIO_PATHS = {
 
 export type AudioKey = keyof typeof AUDIO_PATHS;
 
-export const FIELD_GHOST_IMAGE = '/assets/field/ghost_silhouette.png';
+export const FIELD_GHOST_IMAGE = '/assets/field/ghost_silhouette.jpg';
+export const FIELD_PEEK_GHOST_IMAGE = '/assets/field/ghost_peek_edge.jpg';
+export const FIELD_JUMPSCARE_IMAGE = '/assets/field/field_jumpscare.jpg';
 
 export const INTRO_FALLBACK_LINES: DialogueLine[] = [
   {
