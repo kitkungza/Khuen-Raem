@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getAnomalyById } from '../data/anomalies';
 import { CAMERAS } from '../data/cameras';
 import { CHAPTERS } from '../data/chapters';
+import { MISSIONS } from '../data/missions';
 import { GameState } from '../types/game';
 import {
   COFFEE_COOLDOWN_MS,
@@ -275,6 +276,15 @@ describe('khuen-raem gameEngine', () => {
     expect(state.screen).toBe('cctv');
     expect(state.activeMissionId).toBeNull();
     expect(state.completedMissionIds).toContain('mission_f2_breaker');
+
+    // All stair nodes across missions must share the unified stairs_f2_f3.jpg scene
+    const stairNodes = MISSIONS.flatMap((m) =>
+      m.nodes.filter((n) => n.preset === 'stairs')
+    );
+    expect(stairNodes.length).toBeGreaterThanOrEqual(4);
+    expect(
+      stairNodes.every((n) => n.imagePath === '/assets/field/stairs_f2_f3.jpg')
+    ).toBe(true);
   });
 
   it('cycles and resolves real CAM-01 and CAM-02 anomalies inside their hitboxes', () => {
@@ -511,5 +521,86 @@ describe('khuen-raem gameEngine', () => {
     multi = gameReducer(multi, { type: 'TICK_CLOCK', deltaMs: IGNORE_TICK_MS });
     expect(multi.ignoredAnomalyCount).toBe(1);
     expect(multi.screen).toBe('cctv');
+  });
+
+  it('keeps cam01_jump01 and cam01_onefream out of random spawn, breaks CAM-01 on stand report, and flashes onefream on home report', () => {
+    expect(getAnomalyById('cam01_jump01')?.noRandomSpawn).toBe(true);
+    expect(getAnomalyById('cam01_onefream')?.noRandomSpawn).toBe(true);
+    expect(getAnomalyById('cam01_home')?.onReportFlash?.imagePath).toBe(
+      '/assets/cameras/cam01_onefream.jpg'
+    );
+
+    // Ensure random spawning across the full range never picks jump01 or onefream
+    for (let i = 0; i < 20; i += 1) {
+      let s: GameState = {
+        ...createInitialState(),
+        screen: 'cctv',
+        shiftMinutes: 250,
+        spawnCooldownMs: 0,
+      };
+      s = gameReducer(s, {
+        type: 'TICK_CLOCK',
+        deltaMs: 250,
+        isViewingMonitor: true,
+        rng: () => i / 20,
+      });
+      const spawnedIds = s.activeAnomalies.map((a) => a.anomalyId);
+      expect(spawnedIds).not.toContain('cam01_jump01');
+      expect(spawnedIds).not.toContain('cam01_onefream');
+    }
+
+    // Reporting cam01_stand triggers jump01 jumpscare, does NOT resolve it, and breaks CAM-01
+    let state: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: 250,
+      currentCamera: 'CAM-01',
+    };
+    state = gameReducer(state, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-01',
+      anomalyId: 'cam01_stand',
+    });
+    const stand = getAnomalyById('cam01_stand')!;
+    state = gameReducer(state, {
+      type: 'REPORT_AT_POINT',
+      xPct: stand.hitbox.x + stand.hitbox.w / 2,
+      yPct: stand.hitbox.y + stand.hitbox.h / 2,
+    });
+    expect(state.pendingJumpscare?.imagePath).toBe('/assets/cameras/cam01_jump01.jpg');
+    expect(state.resolvedAnomalyIds).not.toContain('cam01_stand');
+    expect(state.brokenCameras).toContain('CAM-01');
+    expect(state.activeMissionId).toBe('mission_cam01_repair');
+
+    // Finish jumpscare -> repair camera -> CAM-01 returns to normal
+    state = gameReducer(state, { type: 'FINISH_JUMPSCARE' });
+    state = gameReducer(state, { type: 'ENTER_FIELD_MISSION' });
+    state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD' });
+    state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD' });
+    state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD' });
+    state = gameReducer(state, { type: 'FIELD_MOVE_FORWARD' });
+    state = gameReducer(state, { type: 'COMPLETE_REPAIR_MINIGAME' });
+    expect(state.brokenCameras).not.toContain('CAM-01');
+
+    // Reporting cam01_home resolves it cleanly
+    let homeState: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: 150,
+      currentCamera: 'CAM-01',
+    };
+    homeState = gameReducer(homeState, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-01',
+      anomalyId: 'cam01_home',
+    });
+    const home = getAnomalyById('cam01_home')!;
+    homeState = gameReducer(homeState, {
+      type: 'REPORT_AT_POINT',
+      xPct: home.hitbox.x + home.hitbox.w / 2,
+      yPct: home.hitbox.y + home.hitbox.h / 2,
+    });
+    expect(homeState.activeAnomalies).toHaveLength(0);
+    expect(homeState.brokenCameras).toHaveLength(0);
   });
 });

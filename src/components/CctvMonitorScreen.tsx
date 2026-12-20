@@ -1,19 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getAnomalyById } from '../data/anomalies';
-import { CAMERAS, getCameraById } from '../data/cameras';
+import { getCameraById } from '../data/cameras';
 import { getMissionById } from '../data/missions';
 import {
   formatShiftTime,
+  isPointInHitbox,
   MAX_FALSE_REPORTS,
   MAX_IGNORED_ROUNDS,
-  PREP_END_MINUTE,
 } from '../engine/gameEngine';
 import { AudioKey } from '../data/mediaManifest';
 import { soundManager } from '../engine/soundManager';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { CameraId, GameState, HitboxRect } from '../types/game';
 import { PlaceholderCameraScene } from './PlaceholderCameraScene';
-import { SanityPulseGauge } from './SanityPulseGauge';
 
 interface Props {
   state: GameState;
@@ -34,11 +33,8 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   state,
   devDrawEnabled,
   onDrawnHitbox,
-  onSwitchCamera,
   onStepCamera,
   onReportPoint,
-  onDrinkCoffee,
-  onToggleRules,
   onEnterFieldMission,
   onBackToRoom,
 }) => {
@@ -49,6 +45,9 @@ export const CctvMonitorScreen: React.FC<Props> = ({
 
   const [switchFlashKey, setSwitchFlashKey] = useState(0);
   const [isGlitching, setIsGlitching] = useState(false);
+  const [flashImage, setFlashImage] = useState<string | null>(null);
+  const sequenceTimersRef = useRef<number[]>([]);
+  const sequenceBusyRef = useRef(false);
   const [holdState, setHoldState] = useState<{
     xPct: number;
     yPct: number;
@@ -74,13 +73,27 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   const activeAnomalyDef = activeOnCam
     ? getAnomalyById(activeOnCam.anomalyId)
     : undefined;
+  const activeAnomalyDefRef = useRef(activeAnomalyDef);
+  activeAnomalyDefRef.current = activeAnomalyDef;
   const activeMission = getMissionById(state.activeMissionId);
+
+  const clearReportSequence = () => {
+    for (const id of sequenceTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    sequenceTimersRef.current = [];
+    sequenceBusyRef.current = false;
+    setFlashImage(null);
+  };
 
   // Flash static overlay when camera switches
   useEffect(() => {
     setSwitchFlashKey((k) => k + 1);
     setHoldState(null);
+    clearReportSequence();
   }, [state.currentCamera]);
+
+  useEffect(() => clearReportSequence, []);
 
   // Brief TV glitch animation + SFX right before currently viewed camera loses signal
   useEffect(() => {
@@ -93,19 +106,21 @@ export const CctvMonitorScreen: React.FC<Props> = ({
       setIsGlitching(false);
       return;
     }
-    if (!justBroke) return;
+    if (!justBroke || state.pendingJumpscare) return;
 
     setIsGlitching(true);
     soundManager.playSfx('tvGlitch');
     const timer = window.setTimeout(() => setIsGlitching(false), 800);
     return () => window.clearTimeout(timer);
-  }, [state.currentCamera, isBroken]);
+  }, [state.currentCamera, isBroken, state.pendingJumpscare]);
 
   // Loop TVnoise.mp3 while a broken camera is showing NO SIGNAL
   useEffect(() => {
-    soundManager.setBrokenNoiseRunning(isBroken && !isGlitching && !state.rulesOpen);
+    soundManager.setBrokenNoiseRunning(
+      isBroken && !isGlitching && !state.rulesOpen && !state.pendingJumpscare
+    );
     return () => soundManager.setBrokenNoiseRunning(false);
-  }, [isBroken, isGlitching, state.rulesOpen]);
+  }, [isBroken, isGlitching, state.rulesOpen, state.pendingJumpscare]);
 
   // Trigger optional on-view SFX once when opening an anomaly like jump01 / cat
   useEffect(() => {
@@ -119,14 +134,26 @@ export const CctvMonitorScreen: React.FC<Props> = ({
     soundManager.playSfx(activeAnomalyDef.onViewSfx as AudioKey);
   }, [isBroken, state.rulesOpen, state.currentCamera, activeAnomalyDef]);
 
-  // Keyboard shortcuts: A/D or ArrowLeft/ArrowRight
+  // Keyboard shortcuts: Q/A/ArrowLeft (prev), E/D/ArrowRight (next), ESC (back)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (state.rulesOpen || state.pendingJumpscare) return;
-      if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+      if (
+        e.key === 'q' ||
+        e.key === 'Q' ||
+        e.key === 'a' ||
+        e.key === 'A' ||
+        e.key === 'ArrowLeft'
+      ) {
         soundManager.playSfx('static');
         onStepCamera(-1);
-      } else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+      } else if (
+        e.key === 'e' ||
+        e.key === 'E' ||
+        e.key === 'd' ||
+        e.key === 'D' ||
+        e.key === 'ArrowRight'
+      ) {
         soundManager.playSfx('static');
         onStepCamera(1);
       } else if (e.key === 'Escape' && onBackToRoom) {
@@ -154,8 +181,50 @@ export const CctvMonitorScreen: React.FC<Props> = ({
         holdCoordsRef.current = null;
         setHoldState(null);
         if (coords) {
-          soundManager.playSfx('static');
-          onReportPointRef.current(coords.xPct, coords.yPct);
+          const def = activeAnomalyDefRef.current;
+          const isHit =
+            def !== undefined && isPointInHitbox(coords.xPct, coords.yPct, def.hitbox);
+
+          // cam01_home: glitch -> flash onefream.jpg -> glitch -> resolve to normal
+          if (isHit && def.onReportFlash) {
+            const flash = def.onReportFlash;
+            const flashMs = flash.flashDurationMs ?? 420;
+            sequenceBusyRef.current = true;
+            setIsGlitching(true);
+            soundManager.playSfx('tvGlitch');
+
+            const t1 = window.setTimeout(() => {
+              setIsGlitching(false);
+              setFlashImage(flash.imagePath);
+              if (flash.sfx) soundManager.playSfx(flash.sfx as AudioKey);
+            }, 500);
+            const t2 = window.setTimeout(() => {
+              setFlashImage(null);
+              setIsGlitching(true);
+              soundManager.playSfx('tvGlitch');
+            }, 500 + flashMs);
+            const t3 = window.setTimeout(() => {
+              setIsGlitching(false);
+              sequenceBusyRef.current = false;
+              onReportPointRef.current(coords.xPct, coords.yPct);
+            }, 500 + flashMs + 520);
+            sequenceTimersRef.current = [t1, t2, t3];
+          } else if (isHit && def.onReportBreakCameraMissionId && def.onReportJumpscare) {
+            // cam01_stand: glitch -> jump01.jpg jumpscare + camera breaks for repair
+            sequenceBusyRef.current = true;
+            setIsGlitching(true);
+            soundManager.playSfx('tvGlitch');
+
+            const t1 = window.setTimeout(() => {
+              setIsGlitching(false);
+              sequenceBusyRef.current = false;
+              onReportPointRef.current(coords.xPct, coords.yPct);
+            }, 550);
+            sequenceTimersRef.current = [t1];
+          } else {
+            soundManager.playSfx('static');
+            onReportPointRef.current(coords.xPct, coords.yPct);
+          }
         }
         return;
       }
@@ -183,7 +252,13 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   };
 
   const handleViewportPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!e.isPrimary || e.button !== 0 || state.rulesOpen || state.pendingJumpscare) {
+    if (
+      !e.isPrimary ||
+      e.button !== 0 ||
+      state.rulesOpen ||
+      state.pendingJumpscare ||
+      sequenceBusyRef.current
+    ) {
       return;
     }
     e.preventDefault();
@@ -252,305 +327,217 @@ export const CctvMonitorScreen: React.FC<Props> = ({
 
   const lowSanity = state.sanity < 40;
   const clockStr = formatShiftTime(state.shiftMinutes);
-  const isPrep = state.shiftMinutes < PREP_END_MINUTE;
+  const camDisplayName = currentCam.id.replace('-', ' ');
+  const sanityColor =
+    state.sanity < 40 ? '#d62828' : state.sanity < 70 ? '#e09f3e' : '#59a96a';
+
+  const stepCam = (direction: -1 | 1) => {
+    soundManager.unlock();
+    soundManager.playSfx('static');
+    onStepCamera(direction);
+  };
 
   return (
-    <div className={`cctv-workspace ${lowSanity ? 'low-sanity-shake' : ''}`}>
-      <div className="crt-hardware-shell">
-        <div className="crt-monitor-bezel">
-        {/* Top DVR Status Bar */}
-        <div className="cctv-topbar">
-          <div className="cctv-topbar-left">
-            <span className="title-rec-badge">
-              <span className="rec-dot" />
-              REC
-            </span>
-            <span className="cctv-cam-label">
-              {currentCam.id} : {currentCam.nameTh}
-            </span>
-          </div>
-
-          <div className="cctv-topbar-right">
-            <span className={`cctv-clock ${isPrep ? 'prep' : ''}`}>
-              {clockStr} น.
-            </span>
-            <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-              [อาคาร 6]
-            </span>
-          </div>
-        </div>
-
-        {/* Objective Strip */}
-        <div className="objective-bar">
-          <span className="objective-text">OBJECTIVE: {state.objectiveText}</span>
-          <span className="objective-phase-pill">
-            {isPrep
-              ? 'ช่วงเตรียมตัว (23:30–00:00)'
-              : 'กะเฝ้าระวัง (00:00–06:00)'}
-          </span>
-        </div>
-
-        {/* Main Camera Feed */}
-        <div className={`cctv-viewport ${isGlitching ? 'is-glitching' : ''}`}>
-          <div
-            ref={viewportRef}
-            className="cctv-feed-stage"
-            onPointerDown={handleViewportPointerDown}
-            onPointerMove={handleViewportPointerMove}
-            onPointerUp={handleViewportPointerUp}
-            onPointerCancel={handleViewportPointerUp}
-            onContextMenu={(e) => e.preventDefault()}
-            onDragStart={(e) => e.preventDefault()}
-            onPointerLeave={(e) => {
-              if (e.pointerType === 'mouse' && activePointerIdRef.current === null) {
-                cancelHold();
-                setDevDragStart(null);
-              }
-            }}
-          >
-            <PlaceholderCameraScene
-              camera={currentCam}
-              activeAnomaly={!isBroken ? activeAnomalyDef : undefined}
-            />
-
-            {/* Hold-to-report progress ring */}
-            {holdState && (
-              <svg
-                className="hold-reticle"
-                style={{ left: `${holdState.xPct}%`, top: `${holdState.yPct}%` }}
-                viewBox="0 0 64 64"
-              >
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="26"
-                  fill="rgba(7,10,8,0.45)"
-                  stroke="rgba(212,221,214,0.3)"
-                  strokeWidth="4"
-                />
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="26"
-                  fill="none"
-                  stroke="#d62828"
-                  strokeWidth="4"
-                  strokeDasharray={163.36}
-                  strokeDashoffset={163.36 * (1 - holdState.progress)}
-                  transform="rotate(-90 32 32)"
-                />
-                <circle cx="32" cy="32" r="3" fill="#e09f3e" />
-              </svg>
-            )}
-
-            {devDrawEnabled && (
-              <div className="dev-draw-layer">
-                {devPreviewRect && (
-                  <div
-                    className="dev-draw-rect"
-                    style={{
-                      left: `${devPreviewRect.x}%`,
-                      top: `${devPreviewRect.y}%`,
-                      width: `${devPreviewRect.w}%`,
-                      height: `${devPreviewRect.h}%`,
-                    }}
-                  />
-                )}
-              </div>
-            )}
-          </div>
-
-          {isBroken && !isGlitching && (
-            <div className="cctv-no-signal">
-              <div className="cctv-no-signal-title">NO SIGNAL // ขัดข้อง</div>
-              <div style={{ fontSize: 15, color: 'var(--text-primary)' }}>
-                {activeMission?.type === 'breaker'
-                  ? `ไฟ${activeMission.floorLabel} ดับ — กดปุ่ม "ออกไปซ่อม" ด้านล่างเพื่อไปสับตู้ไฟ`
-                  : `กล้อง ${currentCam.id} สัญญาณขาดหาย — ต้องออกไปซ่อมที่จุดติดตั้ง`}
-              </div>
-            </div>
-          )}
-
-          {/* Blinking red-black banner when ignoring an anomaly */}
-          {state.ignoreWarningActive && (
-            <div className="cctv-ignore-banner">
-              ⚠ สิ่งผิดปกติยังอยู่ ({state.ignoredAnomalyCount}/
-              {MAX_IGNORED_ROUNDS})
-            </div>
-          )}
-
-          {state.feedbackText && (
-            <div className="cctv-feedback-toast">{state.feedbackText}</div>
-          )}
-
-          <div key={switchFlashKey} className="crt-switch-flash" />
-          <div className="crt-tracking-bar" />
-          <div className="crt-layer-scanlines" />
-          <div className="crt-layer-noise" />
-          <div className="crt-glass-glare" />
-          <div
-            className={`crt-layer-vignette ${lowSanity ? 'low-sanity' : ''}`}
+    <div className={`cctv-fullscreen ${lowSanity ? 'low-sanity-shake' : ''}`}>
+      <div className={`cctv-viewport cctv-fullscreen-viewport ${isGlitching ? 'is-glitching' : ''}`}>
+        <div
+          ref={viewportRef}
+          className="cctv-feed-stage cctv-fullscreen-stage"
+          onPointerDown={handleViewportPointerDown}
+          onPointerMove={handleViewportPointerMove}
+          onPointerUp={handleViewportPointerUp}
+          onPointerCancel={handleViewportPointerUp}
+          onContextMenu={(e) => e.preventDefault()}
+          onDragStart={(e) => e.preventDefault()}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse' && activePointerIdRef.current === null) {
+              cancelHold();
+              setDevDragStart(null);
+            }
+          }}
+        >
+          <PlaceholderCameraScene
+            camera={currentCam}
+            activeAnomaly={!isBroken ? activeAnomalyDef : undefined}
           />
+
+          {flashImage && (
+            <img
+              src={flashImage}
+              alt=""
+              className="cctv-scene-img"
+              style={{ position: 'absolute', inset: 0, zIndex: 12, pointerEvents: 'none' }}
+            />
+          )}
+
+          {/* Hold-to-report progress ring */}
+          {holdState && (
+            <svg
+              className="hold-reticle"
+              style={{ left: `${holdState.xPct}%`, top: `${holdState.yPct}%` }}
+              viewBox="0 0 64 64"
+            >
+              <circle
+                cx="32"
+                cy="32"
+                r="26"
+                fill="rgba(7,10,8,0.45)"
+                stroke="rgba(212,221,214,0.3)"
+                strokeWidth="4"
+              />
+              <circle
+                cx="32"
+                cy="32"
+                r="26"
+                fill="none"
+                stroke="#d62828"
+                strokeWidth="4"
+                strokeDasharray={163.36}
+                strokeDashoffset={163.36 * (1 - holdState.progress)}
+                transform="rotate(-90 32 32)"
+              />
+              <circle cx="32" cy="32" r="3" fill="#e09f3e" />
+            </svg>
+          )}
+
+          {devDrawEnabled && (
+            <div className="dev-draw-layer">
+              {devPreviewRect && (
+                <div
+                  className="dev-draw-rect"
+                  style={{
+                    left: `${devPreviewRect.x}%`,
+                    top: `${devPreviewRect.y}%`,
+                    width: `${devPreviewRect.w}%`,
+                    height: `${devPreviewRect.h}%`,
+                  }}
+                />
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Bottom Monitor Strip: False Report Pips + Camera Selector */}
-        <div className="cctv-bottom-strip">
-          <div className="false-report-meter">
-            <span>
-              รายงานผิด ({state.falseReportCount}/{MAX_FALSE_REPORTS}):
-            </span>
-            <div className="pip-slots">
-              {Array.from({ length: MAX_FALSE_REPORTS }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className={`pip-slot ${
-                    idx < state.falseReportCount ? 'used' : ''
-                  }`}
-                />
-              ))}
+        {isBroken && !isGlitching && (
+          <div className="cctv-no-signal">
+            <div className="cctv-no-signal-title">NO SIGNAL // ขัดข้อง</div>
+            <div style={{ fontSize: 15, color: 'var(--text-primary)' }}>
+              {activeMission?.type === 'breaker'
+                ? `ไฟ${activeMission.floorLabel} ดับ — ออกไปสับตู้ไฟที่ห้องยาม`
+                : `กล้อง ${camDisplayName} สัญญาณขาดหาย — ต้องออกไปซ่อมที่จุดติดตั้ง`}
             </div>
-            {state.ignoredAnomalyCount > 0 && (
-              <span
-                style={{
-                  marginLeft: 10,
-                  color: 'var(--color-warning)',
-                  fontSize: 12,
+            {activeMission && (
+              <button
+                type="button"
+                className="btn-desk-mission"
+                style={{ marginTop: 10 }}
+                onClick={() => {
+                  soundManager.unlock();
+                  soundManager.playSfx('footstep');
+                  onEnterFieldMission();
                 }}
               >
-                เพิกเฉย ({state.ignoredAnomalyCount}/{MAX_IGNORED_ROUNDS})
-              </span>
+                ออกไปซ่อมแซม
+              </button>
             )}
           </div>
+        )}
 
-          <div className="cam-switcher-row">
-            {CAMERAS.map((cam) => {
-              const broken = state.brokenCameras.includes(cam.id);
-              const active = state.currentCamera === cam.id;
-              return (
-                <button
-                  key={cam.id}
-                  type="button"
-                  className={`cam-btn ${active ? 'active' : ''} ${
-                    broken ? 'broken' : ''
-                  }`}
-                  onClick={() => {
-                    soundManager.unlock();
-                    soundManager.playSfx('static');
-                    onSwitchCamera(cam.id);
-                  }}
-                  title={cam.nameTh}
-                >
-                  <span
-                    className={`cam-status-led ${
-                      broken ? 'is-broken' : active ? 'is-active' : 'is-online'
-                    }`}
-                  />
-                  <span>{cam.id}</span>
-                  <span style={{ opacity: 0.72, fontSize: 11 }}>
-                    ชั้น {cam.floor}
-                  </span>
-                  {broken && <span>[!]</span>}
-                </button>
-              );
-            })}
+        {/* Blinking red-black banner when ignoring an anomaly */}
+        {state.ignoreWarningActive && (
+          <div className="cctv-ignore-banner">
+            ⚠ สิ่งผิดปกติยังอยู่ ({state.ignoredAnomalyCount}/{MAX_IGNORED_ROUNDS})
           </div>
-        </div>
-        </div>
+        )}
 
-        <div className="crt-bezel-chin">
-          <span className="crt-chin-brand">THAI-VISION TV-2004 // CH-6 DVR</span>
-          <span className="crt-chin-power">
-            <span className="crt-power-led" />
-            PWR ON
+        {state.feedbackText && (
+          <div className="cctv-feedback-toast">{state.feedbackText}</div>
+        )}
+
+        <div key={switchFlashKey} className="crt-switch-flash" />
+        <div className="crt-tracking-bar" />
+        <div className="crt-layer-scanlines" />
+        <div className="crt-layer-noise" />
+        <div className="crt-glass-glare" />
+        <div className={`crt-layer-vignette ${lowSanity ? 'low-sanity' : ''}`} />
+        <div className="cctv-curved-edge" aria-hidden="true" />
+
+        {/* Corner HUD overlays matching ref */}
+        <div className="cctv-hud-tl">
+          <span className="cctv-hud-rec">
+            <span className="rec-dot" />
+            REC
           </span>
-        </div>
-      </div>
-
-      {/* Separated Security Desk Bar (Physically outside CRT monitor) */}
-      <div className="security-desk-bar">
-        <div className="desk-sanity-cluster">
-          <SanityPulseGauge sanity={state.sanity} />
-          <button
-            type="button"
-            className="btn-desk"
-            disabled={
-              state.coffeeRemaining <= 0 ||
-              state.coffeeCooldownMs > 0 ||
-              state.sanity >= 100
-            }
-            onClick={() => {
-              soundManager.unlock();
-              soundManager.playSfx('coffee');
-              onDrinkCoffee();
-            }}
-          >
-            <span>☕ ดื่มกาแฟ</span>
-            <span className="coffee-pips" aria-label={`เหลือ ${state.coffeeRemaining} แก้ว`}>
-              {[0, 1, 2].map((cupIdx) => (
-                <span
-                  key={cupIdx}
-                  className={`coffee-pip ${
-                    cupIdx < state.coffeeRemaining ? 'full' : 'empty'
-                  }`}
-                />
-              ))}
-            </span>
-            {state.coffeeCooldownMs > 0 && (
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>
-                [{Math.ceil(state.coffeeCooldownMs / 1000)}s]
-              </span>
-            )}
-          </button>
-        </div>
-
-        <div className="desk-actions">
           {onBackToRoom && (
             <button
               type="button"
-              className="btn-desk"
+              className="cctv-hud-back"
               onClick={onBackToRoom}
+              title="กลับห้องยาม [ESC]"
             >
-              ← กลับห้องยาม [ESC]
+              [ESC] กลับ
             </button>
           )}
-          <button
-            type="button"
-            className="btn-desk"
-            onClick={() => {
-              soundManager.unlock();
-              onToggleRules();
-            }}
-          >
-            📄 กฎ 4 ข้อ [TAB]
-          </button>
-
           {fullscreenSupported && (
             <button
               type="button"
-              className="btn-desk"
+              className="cctv-hud-back"
               onClick={toggleFullscreen}
               title={isFullscreen ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ'}
             >
               {isFullscreen ? '⤢ ออกเต็มจอ' : '⛶ เต็มจอ'}
             </button>
           )}
+        </div>
 
-          {activeMission && (
-            <button
-              type="button"
-              className="btn-desk-mission"
-              onClick={() => {
-                soundManager.unlock();
-                soundManager.playSfx('footstep');
-                onEnterFieldMission();
+        <div className="cctv-hud-tc">{camDisplayName}</div>
+
+        <div className="cctv-hud-tr">{clockStr}</div>
+
+        {/* Left / Right Camera Arrows (Q / E) */}
+        <button
+          type="button"
+          className="cctv-nav-arrow left"
+          aria-label="กล้องก่อนหน้า (Q)"
+          title="กล้องก่อนหน้า [Q]"
+          onClick={() => stepCam(-1)}
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          className="cctv-nav-arrow right"
+          aria-label="กล้องถัดไป (E)"
+          title="กล้องถัดไป [E]"
+          onClick={() => stepCam(1)}
+        >
+          ›
+        </button>
+
+        {/* Bottom-left: Sanity Bar */}
+        <div className="cctv-hud-bl" aria-label={`ค่าสติ ${state.sanity}%`}>
+          <span className="cctv-hud-sanity-label">ค่าสติ</span>
+          <div className="cctv-sanity-track">
+            <div
+              className="cctv-sanity-fill"
+              style={{
+                width: `${Math.max(0, Math.min(100, state.sanity))}%`,
+                backgroundColor: sanityColor,
               }}
-            >
-              🔦{' '}
-              {activeMission.type === 'breaker'
-                ? `ออกไปซ่อมตู้ไฟ (${activeMission.floorLabel})`
-                : `ออกไปซ่อมกล้อง (${activeMission.affectedCameras.join(', ')})`}
-            </button>
-          )}
+            />
+          </div>
+          <span className="cctv-hud-sanity-val" style={{ color: sanityColor }}>
+            {state.sanity}%
+          </span>
+        </div>
+
+        {/* Bottom-right: Anomaly count (top) & False report count (bottom) */}
+        <div className="cctv-hud-br">
+          <div className="cctv-hud-stat">
+            สิ่งผิดปกติ {state.ignoredAnomalyCount}/{MAX_IGNORED_ROUNDS}
+          </div>
+          <div className="cctv-hud-stat">
+            รายงานผิด {state.falseReportCount}/{MAX_FALSE_REPORTS}
+          </div>
         </div>
       </div>
     </div>

@@ -38,6 +38,24 @@ export const FieldExplorationScreen: React.FC<Props> = ({
     return () => window.clearTimeout(timer);
   }, [state.activeGhostFlashTh, onDismissGhostFlash]);
 
+  // Occasional faint, brief footsteps echoing behind the player while out in the dark
+  useEffect(() => {
+    let timerId = 0;
+    const scheduleNext = () => {
+      const delayMs = 8500 + Math.floor(Math.random() * 6500);
+      timerId = window.setTimeout(() => {
+        soundManager.playPhantomFootstep();
+        scheduleNext();
+      }, delayMs);
+    };
+    scheduleNext();
+
+    return () => {
+      window.clearTimeout(timerId);
+      soundManager.stopFootsteps();
+    };
+  }, []);
+
   if (!mission) {
     return null;
   }

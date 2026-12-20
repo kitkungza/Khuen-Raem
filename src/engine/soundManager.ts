@@ -41,6 +41,13 @@ class SoundManager {
     el: HTMLAudioElement;
     timerId: number;
   }[] = [];
+  private activeFootstepSources: AudioBufferSourceNode[] = [];
+  private activeFootstepTimers: number[] = [];
+  private activeFootstepEls: {
+    el: HTMLAudioElement;
+    timerId: number;
+  }[] = [];
+  private phantomPanSide = 1;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -67,6 +74,7 @@ class SoundManager {
     if (ctx) {
       void this.loadAudioBuffer('static', ctx);
       void this.loadAudioBuffer('tvNoise', ctx);
+      void this.loadAudioBuffer('footstep', ctx);
     }
   }
 
@@ -403,6 +411,157 @@ class SoundManager {
     this.playFallbackElementBurst('tvNoise', targetVol * 0.85, 420);
   }
 
+  public stopFootsteps(): void {
+    for (const timerId of this.activeFootstepTimers) {
+      window.clearTimeout(timerId);
+    }
+    this.activeFootstepTimers = [];
+
+    for (const src of this.activeFootstepSources) {
+      try {
+        src.stop();
+      } catch {
+        // ignore
+      }
+    }
+    this.activeFootstepSources = [];
+
+    for (const entry of this.activeFootstepEls) {
+      window.clearInterval(entry.timerId);
+      try {
+        entry.el.pause();
+        entry.el.currentTime = 0;
+      } catch {
+        // ignore
+      }
+    }
+    this.activeFootstepEls = [];
+  }
+
+  private playFootstepClip(
+    peakVol: number,
+    durationSec: number,
+    cutoffHz: number,
+    pan: number,
+    startOffsetSec: number
+  ): void {
+    const ctx = this.ensureContext();
+    const buf = this.decodedBuffers.get('footstep');
+
+    if (ctx && ctx.state === 'running' && buf) {
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = cutoffHz;
+      filter.Q.value = 0.7;
+
+      const gain = ctx.createGain();
+      const safePeak = Math.max(0.004, Math.min(1, peakVol));
+      const fadeIn = Math.min(0.18, durationSec * 0.22);
+      const fadeOutStart = Math.max(now + fadeIn, now + durationSec * 0.52);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(safePeak, now + fadeIn);
+      gain.gain.setValueAtTime(safePeak, fadeOutStart);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+      src.connect(filter);
+      if (typeof ctx.createStereoPanner === 'function' && pan !== 0) {
+        const panner = ctx.createStereoPanner();
+        panner.pan.value = Math.max(-1, Math.min(1, pan));
+        filter.connect(panner);
+        panner.connect(gain);
+      } else {
+        filter.connect(gain);
+      }
+      gain.connect(ctx.destination);
+
+      src.onended = () => {
+        this.activeFootstepSources = this.activeFootstepSources.filter(
+          (item) => item !== src
+        );
+      };
+      this.activeFootstepSources.push(src);
+
+      const safeOffset =
+        buf.duration > durationSec + 0.2
+          ? startOffsetSec % Math.max(0.5, buf.duration - durationSec - 0.1)
+          : 0;
+      src.start(now, safeOffset, Math.min(buf.duration - safeOffset, durationSec + 0.04));
+      return;
+    }
+
+    if (ctx) {
+      void this.loadAudioBuffer('footstep', ctx);
+    }
+
+    // HTMLAudio fallback capped to the same short duration with smooth fade-out
+    const el = new Audio(AUDIO_PATHS.footstep);
+    const startVol = Math.min(1, peakVol);
+    el.volume = startVol;
+    const durationMs = Math.round(durationSec * 1000);
+    const stepMs = 50;
+    const steps = Math.max(1, Math.floor(durationMs / stepMs));
+    let tick = 0;
+
+    const timerId = window.setInterval(() => {
+      tick += 1;
+      const ratio = Math.max(0, 1 - tick / steps);
+      el.volume = Math.min(1, startVol * ratio);
+      if (tick >= steps) {
+        window.clearInterval(timerId);
+        el.pause();
+        this.activeFootstepEls = this.activeFootstepEls.filter((e) => e.el !== el);
+      }
+    }, stepMs);
+
+    this.activeFootstepEls.push({ el, timerId });
+    el.onerror = () => {
+      window.clearInterval(timerId);
+      this.playSynthSfx('footstep', peakVol);
+    };
+    el.play().catch(() => {
+      window.clearInterval(timerId);
+      this.playSynthSfx('footstep', peakVol);
+    });
+  }
+
+  /**
+   * Brief, faint, muffled footsteps panned slightly left/right to feel like
+   * someone is quietly walking behind the player in the dark corridor.
+   */
+  public playPhantomFootstep(): void {
+    const rawVol = this.volumes.master * this.volumes.sfx;
+    if (rawVol <= 0.005 || typeof window === 'undefined') return;
+
+    this.phantomPanSide = -this.phantomPanSide;
+    const pan = this.phantomPanSide * (0.48 + Math.random() * 0.28);
+    const randomOffset = 1.2 + Math.random() * 10;
+    this.playFootstepClip(rawVol * 0.24, 1.35, 920, pan, randomOffset);
+  }
+
+  private playFieldFootstep(rawVol: number): void {
+    this.stopFootsteps();
+
+    // Brief, soft player step (never plays the full 21s clip)
+    const offset = Math.random() * 6;
+    this.playFootstepClip(rawVol * 0.34, 0.85, 1950, 0, offset);
+
+    // Eerie delayed faint echo behind the player (~70% chance)
+    if (Math.random() < 0.7) {
+      const delayMs = 550 + Math.floor(Math.random() * 320);
+      const timerId = window.setTimeout(() => {
+        this.activeFootstepTimers = this.activeFootstepTimers.filter(
+          (id) => id !== timerId
+        );
+        this.playPhantomFootstep();
+      }, delayMs);
+      this.activeFootstepTimers.push(timerId);
+    }
+  }
+
   public playSfx(key: AudioKey): void {
     const rawVol = this.volumes.master * this.volumes.sfx;
     if (rawVol <= 0.005 || typeof window === 'undefined') return;
@@ -413,6 +572,10 @@ class SoundManager {
     }
     if (key === 'tvNoise') {
       this.playSoftTvNoise(rawVol);
+      return;
+    }
+    if (key === 'footstep') {
+      this.playFieldFootstep(rawVol);
       return;
     }
 

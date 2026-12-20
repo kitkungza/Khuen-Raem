@@ -19,7 +19,7 @@ export const MISSIONS: FieldMissionDef[] = [
       {
         id: 'f2_node_1',
         labelTh: 'บันไดขึ้นชั้น 2 อาคาร 6',
-        imagePath: '/assets/field/stairs_f1_f2.jpg',
+        imagePath: '/assets/field/stairs_f2_f3.jpg',
         preset: 'stairs',
         scare: {
           kind: 'heartbeat',
@@ -132,6 +132,41 @@ export const MISSIONS: FieldMissionDef[] = [
         id: 'f5_node_3',
         labelTh: 'จุดติดตั้งกล้อง CAM-06 โถงบันได ชั้น 3',
         imagePath: '/assets/field/cam06_mount_broken.jpg',
+        preset: 'camera_mount',
+      },
+    ],
+  },
+  {
+    id: 'mission_cam01_repair',
+    type: 'camera',
+    triggerMinute: 9999, // Event-only: triggered by reporting cam01_stand
+    floorLabel: 'ทางเดิน ชั้น 2 ตึก 6',
+    affectedCameras: ['CAM-01'],
+    objectiveToTarget: 'ไปซ่อมกล้อง CAM-01 ทางเดิน ชั้น 2 ตึก 6',
+    objectiveReturn: 'กลับไปที่ป้อมยาม',
+    nodes: [
+      {
+        id: 'c1_node_0',
+        labelTh: 'หน้าประตูป้อมยาม ชั้น 1',
+        imagePath: '/assets/field/guard_booth_door.jpg',
+        preset: 'booth_exit',
+      },
+      {
+        id: 'c1_node_1',
+        labelTh: 'บันไดขึ้นชั้น 2 อาคาร 6',
+        imagePath: '/assets/field/stairs_f2_f3.jpg',
+        preset: 'stairs',
+      },
+      {
+        id: 'c1_node_2',
+        labelTh: 'ทางเดินมืดหน้าห้องเรียน ชั้น 2',
+        imagePath: '/assets/field/hall_f2_dark.jpg',
+        preset: 'corridor_dark',
+      },
+      {
+        id: 'c1_node_3',
+        labelTh: 'จุดติดตั้งกล้อง CAM-01 ทางเดิน ชั้น 2',
+        imagePath: '/assets/field/hall_f2_dark.jpg',
         preset: 'camera_mount',
       },
     ],

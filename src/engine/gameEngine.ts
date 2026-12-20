@@ -118,6 +118,7 @@ function pickAnomalyToSpawn(
   const maxLevel = getAllowedMaxLevel(shiftMinutes);
   let candidates = ANOMALIES.filter(
     (a) =>
+      !a.noRandomSpawn &&
       !occupiedCams.has(a.cameraId) &&
       a.level <= maxLevel &&
       !state.resolvedAnomalyIds.includes(a.id)
@@ -126,7 +127,7 @@ function pickAnomalyToSpawn(
   // Allow recycling previously seen anomalies once pool narrows later in the night
   if (candidates.length === 0) {
     candidates = ANOMALIES.filter(
-      (a) => !occupiedCams.has(a.cameraId) && a.level <= maxLevel
+      (a) => !a.noRandomSpawn && !occupiedCams.has(a.cameraId) && a.level <= maxLevel
     );
   }
 
@@ -465,12 +466,49 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       if (matched) {
         const def = getAnomalyById(matched.anomalyId);
-        const remaining = state.activeAnomalies
-          .filter((a) => a.anomalyId !== matched.anomalyId)
-          .map((a) => ({ ...a, ignoreElapsedMs: 0 }));
         const reportScare = def?.onReportJumpscare;
         const scareDamage = reportScare?.sanityDamage ?? 0;
         const nextSanity = Math.max(0, state.sanity - scareDamage);
+        const pendingJumpscare = reportScare
+          ? {
+              sanityDamage: scareDamage,
+              captionTh: reportScare.captionTh,
+              triggersSanityEnding: nextSanity <= 0,
+              imagePath: reportScare.imagePath,
+              sfx: reportScare.sfx,
+              durationMs: reportScare.durationMs ?? 1350,
+            }
+          : state.pendingJumpscare;
+
+        // Special case (cam01_stand): anomaly does NOT clear — camera breaks & needs repair
+        if (def?.onReportBreakCameraMissionId) {
+          const brokenBase: GameState = {
+            ...state,
+            sanity: nextSanity,
+            brokenCameras: Array.from(
+              new Set([...state.brokenCameras, state.currentCamera])
+            ),
+            falseReportCount: 0,
+            ignoredAnomalyCount: 0,
+            ignoreWarningActive: false,
+            pendingJumpscare,
+            feedbackText: `กล้อง ${state.currentCamera} เสีย! ต้องออกไปซ่อมกล้องที่จุดติดตั้ง`,
+            feedbackTimerMs: 3600,
+          };
+          if (!state.activeMissionId) {
+            return {
+              ...activateMission(brokenBase, def.onReportBreakCameraMissionId),
+              activeAnomalies: state.activeAnomalies,
+              pendingJumpscare,
+              feedbackText: `กล้อง ${state.currentCamera} เสีย! ต้องออกไปซ่อมกล้องที่จุดติดตั้ง`,
+            };
+          }
+          return brokenBase;
+        }
+
+        const remaining = state.activeAnomalies
+          .filter((a) => a.anomalyId !== matched.anomalyId)
+          .map((a) => ({ ...a, ignoreElapsedMs: 0 }));
 
         return {
           ...state,
@@ -482,16 +520,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ignoreWarningActive: false,
           feedbackText: `รายงานสำเร็จ: ${def?.titleTh ?? 'แก้ไขความผิดปกติแล้ว'}`,
           feedbackTimerMs: 3200,
-          pendingJumpscare: reportScare
-            ? {
-                sanityDamage: scareDamage,
-                captionTh: reportScare.captionTh,
-                triggersSanityEnding: nextSanity <= 0,
-                imagePath: reportScare.imagePath,
-                sfx: reportScare.sfx,
-                durationMs: reportScare.durationMs ?? 1350,
-              }
-            : state.pendingJumpscare,
+          pendingJumpscare,
         };
       }
 
