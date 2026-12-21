@@ -774,6 +774,29 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
 
+    case 'FINISH_FIELD_RETURN': {
+      if (state.screen !== 'field' || !state.activeMissionId) return state;
+      const mission = getMissionById(state.activeMissionId);
+      const completedMissionIds = mission
+        ? Array.from(new Set([...state.completedMissionIds, mission.id]))
+        : state.completedMissionIds;
+      return {
+        ...state,
+        screen: 'cctv',
+        activeMissionId: null,
+        missionStage: null,
+        completedMissionIds,
+        fieldNodeIndex: 0,
+        activeAnomalies: [],
+        spawnCooldownMs: POST_MISSION_GRACE_MS,
+        ignoreWarningActive: false,
+        objectiveText:
+          state.shiftMinutes < PREP_END_MINUTE ? PREP_OBJECTIVE : DEFAULT_OBJECTIVE,
+        feedbackText: null,
+        feedbackTimerMs: 0,
+      };
+    }
+
     case 'DISMISS_GHOST_FLASH':
       return {
         ...state,

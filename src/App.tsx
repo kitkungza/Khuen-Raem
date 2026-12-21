@@ -262,6 +262,11 @@ export const App: React.FC = () => {
           onMoveForward={() => dispatch({ type: 'FIELD_MOVE_FORWARD' })}
           onTurnBack={() => dispatch({ type: 'FIELD_TURN_BACK' })}
           onCompleteRepair={() => dispatch({ type: 'COMPLETE_REPAIR_MINIGAME' })}
+          onFinishReturnToBooth={() => {
+            setWakeRoomFade(true);
+            setInMonitorView(false);
+            dispatch({ type: 'FINISH_FIELD_RETURN' });
+          }}
           onDrinkCoffee={() => dispatch({ type: 'DRINK_COFFEE' })}
           onDismissGhostFlash={() => dispatch({ type: 'DISMISS_GHOST_FLASH' })}
         />

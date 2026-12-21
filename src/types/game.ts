@@ -218,6 +218,7 @@ export type GameAction =
   | { type: 'FIELD_MOVE_FORWARD'; rng?: () => number }
   | { type: 'FIELD_TURN_BACK' }
   | { type: 'COMPLETE_REPAIR_MINIGAME' }
+  | { type: 'FINISH_FIELD_RETURN' }
   | { type: 'DISMISS_GHOST_FLASH' }
   | { type: 'FINISH_JUMPSCARE' }
   | { type: 'DEV_SET_MINUTE'; shiftMinutes: number }
