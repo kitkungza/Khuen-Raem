@@ -26,6 +26,7 @@ interface Props {
   onToggleRules: () => void;
   onEnterFieldMission: () => void;
   onBackToRoom?: () => void;
+  onPause?: () => void;
 }
 
 const HOLD_DURATION_MS = 1150;
@@ -40,6 +41,7 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   onToggleRules,
   onEnterFieldMission,
   onBackToRoom,
+  onPause,
 }) => {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const onReportPointRef = useRef(onReportPoint);
@@ -502,32 +504,43 @@ export const CctvMonitorScreen: React.FC<Props> = ({
           {onBackToRoom && (
             <button
               type="button"
-              className="cctv-hud-back"
+              className="hsh-hud-link"
               onClick={onBackToRoom}
               title="กลับห้องยาม [ESC]"
             >
-              [ESC] กลับ
+              กลับ [ESC]
             </button>
           )}
           <button
             type="button"
-            className="cctv-hud-back"
+            className="hsh-hud-link"
             onClick={() => {
               soundManager.unlock();
+              soundManager.playSfx('paper');
               onToggleRules();
             }}
             title="อ่านกฎการทำงาน [TAB]"
           >
-            📄 กฎ
+            กฎ [TAB]
           </button>
+          {onPause && (
+            <button
+              type="button"
+              className="hsh-hud-link"
+              onClick={onPause}
+              title="หยุดเกม [P]"
+            >
+              หยุด [P]
+            </button>
+          )}
           {fullscreenSupported && (
             <button
               type="button"
-              className="cctv-hud-back"
+              className="hsh-hud-link"
               onClick={toggleFullscreen}
               title={isFullscreen ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ'}
             >
-              {isFullscreen ? '⤢ ออกเต็มจอ' : '⛶ เต็มจอ'}
+              {isFullscreen ? 'หน้าต่าง' : 'เต็มจอ'}
             </button>
           )}
         </div>
@@ -611,11 +624,8 @@ export const CctvMonitorScreen: React.FC<Props> = ({
           })}
         </div>
 
-        {/* Bottom-right: Anomaly count (top) & False report count (bottom) */}
+        {/* Bottom-right: False report count only */}
         <div className="cctv-hud-br">
-          <div className="cctv-hud-stat">
-            สิ่งผิดปกติ {state.ignoredAnomalyCount}/{MAX_IGNORED_ROUNDS}
-          </div>
           <div className="cctv-hud-stat">
             รายงานผิด {state.falseReportCount}/{MAX_FALSE_REPORTS}
           </div>

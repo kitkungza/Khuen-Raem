@@ -37,6 +37,8 @@ class SoundManager {
   private glitchEl: HTMLAudioElement | null = null;
   private glitchRunning = false;
 
+  private paused = false;
+
   private fieldAmbientEl: HTMLAudioElement | null = null;
   private fieldAmbientRunning = false;
 
@@ -141,6 +143,45 @@ class SoundManager {
         this.ctx.currentTime,
         0.1
       );
+    }
+  }
+
+  public setPaused(paused: boolean): void {
+    if (this.paused === paused) return;
+    this.paused = paused;
+    if (paused) {
+      this.ambientEl?.pause();
+      this.brokenNoiseEl?.pause();
+      this.glitchEl?.pause();
+      this.fieldAmbientEl?.pause();
+      this.heartbeatEl?.pause();
+      this.stopFootsteps();
+      if (this.ambientGain && this.ctx) {
+        this.ambientGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
+      }
+      return;
+    }
+    if (this.ambientRunning && this.ambientEl) {
+      this.ambientEl.play().catch(() => undefined);
+    }
+    if (this.ambientGain && this.ctx && this.ambientRunning) {
+      this.ambientGain.gain.setTargetAtTime(
+        this.volumes.master * this.volumes.ambient * 0.05,
+        this.ctx.currentTime,
+        0.08
+      );
+    }
+    if (this.brokenNoiseRunning && this.brokenNoiseEl) {
+      this.brokenNoiseEl.play().catch(() => undefined);
+    }
+    if (this.glitchRunning && this.glitchEl) {
+      this.glitchEl.play().catch(() => undefined);
+    }
+    if (this.fieldAmbientRunning && this.fieldAmbientEl) {
+      this.fieldAmbientEl.play().catch(() => undefined);
+    }
+    if (this.heartbeatLevel > 0 && this.heartbeatEl) {
+      this.heartbeatEl.play().catch(() => undefined);
     }
   }
 

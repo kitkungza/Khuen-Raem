@@ -11,7 +11,8 @@ import { TransitionCard } from './components/TransitionCard';
 import { VideoCutscene } from './components/VideoCutscene';
 import { createInitialState, gameReducer } from './engine/gameEngine';
 import { soundManager } from './engine/soundManager';
-import { HitboxRect } from './types/game';
+import { useFullscreen } from './hooks/useFullscreen';
+import { AudioSettings, HitboxRect } from './types/game';
 
 export const App: React.FC = () => {
   const [state, dispatch] = useReducer(gameReducer, undefined, createInitialState);
@@ -20,6 +21,12 @@ export const App: React.FC = () => {
   const [lastHitbox, setLastHitbox] = useState<HitboxRect | null>(null);
   const [inMonitorView, setInMonitorView] = useState(false);
   const [wakeRoomFade, setWakeRoomFade] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [pauseSettingsOpen, setPauseSettingsOpen] = useState(false);
+  const [volumes, setVolumes] = useState<AudioSettings>(() =>
+    soundManager.getVolumes()
+  );
+  const { isFullscreen, toggleFullscreen } = useFullscreen();
 
   const isDevMode =
     typeof window !== 'undefined' &&
@@ -28,9 +35,9 @@ export const App: React.FC = () => {
   const prevMissionRef = useRef<string | null>(null);
   const prevIgnoreWarnRef = useRef<boolean>(false);
 
-  // Main shift clock loop (250ms tick)
+  // Main shift clock loop (250ms tick, frozen when paused)
   useEffect(() => {
-    if (state.screen !== 'cctv' && state.screen !== 'field') return;
+    if ((state.screen !== 'cctv' && state.screen !== 'field') || isPaused) return;
     const interval = window.setInterval(() => {
       dispatch({
         type: 'TICK_CLOCK',
@@ -39,7 +46,26 @@ export const App: React.FC = () => {
       });
     }, 250);
     return () => window.clearInterval(interval);
-  }, [state.screen, fastClock, inMonitorView]);
+  }, [state.screen, fastClock, inMonitorView, isPaused]);
+
+  // Silence background audio while paused
+  useEffect(() => {
+    soundManager.setPaused(isPaused);
+  }, [isPaused]);
+
+  // P key toggles pause during active shift
+  useEffect(() => {
+    if (state.screen !== 'cctv' && state.screen !== 'field') return;
+    const onPauseKey = (e: KeyboardEvent) => {
+      if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        setPauseSettingsOpen(false);
+        setIsPaused((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onPauseKey);
+    return () => window.removeEventListener('keydown', onPauseKey);
+  }, [state.screen]);
 
   // Ambient + Heartbeat audio synchronization
   useEffect(() => {
@@ -89,6 +115,10 @@ export const App: React.FC = () => {
     if (state.screen !== 'cctv') {
       setInMonitorView(false);
       setWakeRoomFade(false);
+    }
+    if (state.screen !== 'cctv' && state.screen !== 'field') {
+      setIsPaused(false);
+      setPauseSettingsOpen(false);
     }
   }, [state.screen]);
 
@@ -194,6 +224,10 @@ export const App: React.FC = () => {
               onToggleRules={() => dispatch({ type: 'TOGGLE_RULES_MODAL' })}
               onEnterFieldMission={() => dispatch({ type: 'ENTER_FIELD_MISSION' })}
               onBackToRoom={() => setInMonitorView(false)}
+              onPause={() => {
+                setPauseSettingsOpen(false);
+                setIsPaused(true);
+              }}
             />
           ) : (
             <GuardRoomScreen
@@ -206,6 +240,10 @@ export const App: React.FC = () => {
               onDrinkCoffee={() => dispatch({ type: 'DRINK_COFFEE' })}
               onOpenRules={() => dispatch({ type: 'TOGGLE_RULES_MODAL', open: true })}
               onEnterFieldMission={() => dispatch({ type: 'ENTER_FIELD_MISSION' })}
+              onPause={() => {
+                setPauseSettingsOpen(false);
+                setIsPaused(true);
+              }}
             />
           )}
 
@@ -234,6 +272,99 @@ export const App: React.FC = () => {
           jumpscare={state.pendingJumpscare}
           onFinish={() => dispatch({ type: 'FINISH_JUMPSCARE' })}
         />
+      )}
+
+      {isPaused && (state.screen === 'cctv' || state.screen === 'field') && (
+        <div className="hsh-pause-backdrop" role="dialog" aria-modal="true">
+          {!pauseSettingsOpen ? (
+            <div className="hsh-pause-menu">
+              <h2 className="hsh-settings-title" style={{ marginBottom: 26 }}>
+                หยุดเกม
+              </h2>
+              <div className="hsh-menu-list">
+                <button
+                  type="button"
+                  className="hsh-menu-btn"
+                  onClick={() => setIsPaused(false)}
+                >
+                  กลับสู่กะ
+                </button>
+                <button
+                  type="button"
+                  className="hsh-menu-btn"
+                  onClick={() => setPauseSettingsOpen(true)}
+                >
+                  ตั้งค่า
+                </button>
+                <button
+                  type="button"
+                  className="hsh-menu-btn"
+                  onClick={() => {
+                    setIsPaused(false);
+                    setPauseSettingsOpen(false);
+                    dispatch({ type: 'RESTART_TO_TITLE' });
+                  }}
+                >
+                  ออกจากกะ
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="hsh-settings-screen">
+              <h2 className="hsh-settings-title">AUDIO &amp; DISPLAY</h2>
+              <div className="hsh-settings-rows">
+                {(['master', 'sfx', 'ambient'] as const).map((key) => (
+                  <div className="hsh-setting-row" key={key}>
+                    <span className="hsh-setting-label">
+                      {key === 'master'
+                        ? 'เสียงหลัก (MASTER)'
+                        : key === 'sfx'
+                        ? 'เอฟเฟกต์ (SFX)'
+                        : 'บรรยากาศ (AMBIENT)'}
+                    </span>
+                    <div className="hsh-setting-control">
+                      <input
+                        type="range"
+                        className="hsh-slider"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={volumes[key]}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          setVolumes((v) => ({ ...v, [key]: val }));
+                          soundManager.setVolumes({ [key]: val });
+                        }}
+                      />
+                      <span className="hsh-setting-val">
+                        {Math.round(volumes[key] * 100)}%
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                <div className="hsh-setting-row">
+                  <span className="hsh-setting-label">โหมดแสดงผล (DISPLAY)</span>
+                  <div className="hsh-setting-control">
+                    <button
+                      type="button"
+                      className="hsh-inline-toggle"
+                      onClick={toggleFullscreen}
+                    >
+                      ‹ {isFullscreen ? 'FULLSCREEN' : 'WINDOWED'} ›
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="hsh-menu-btn hsh-back-btn"
+                onClick={() => setPauseSettingsOpen(false)}
+              >
+                กลับ (BACK)
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
       {isDevMode && (state.screen === 'cctv' || state.screen === 'field') && (

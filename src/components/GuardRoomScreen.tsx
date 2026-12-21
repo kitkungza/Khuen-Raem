@@ -11,6 +11,7 @@ interface Props {
   onDrinkCoffee: () => void;
   onOpenRules: () => void;
   onEnterFieldMission: () => void;
+  onPause?: () => void;
 }
 
 type LayerId = 'door' | 'tv' | 'coffee' | 'rules';
@@ -29,7 +30,7 @@ const GUARD_ROOM_IMG = '/assets/field/guard_room.jpg';
 const ROOM_LAYERS: RoomLayer[] = [
   {
     id: 'door',
-    label: 'ออกไปซ่อมแซม',
+    label: 'ออกไปซ่อมสิ่งของ',
     clipPath: 'polygon(77.6% 3%, 99.9% 1.8%, 99.9% 98.4%, 88.2% 97.3%, 77.6% 78.8%)',
     origin: '89% 50%',
     labelPos: { left: '88%', top: '44%' },
@@ -50,7 +51,7 @@ const ROOM_LAYERS: RoomLayer[] = [
   },
   {
     id: 'rules',
-    label: 'อ่านกฏการทำงาน',
+    label: 'อ่านกฎ',
     clipPath: 'polygon(17.7% 78.8%, 28.1% 76.2%, 30.8% 86.3%, 18.5% 90.8%)',
     origin: '24% 83%',
     labelPos: { left: '24%', top: '71%' },
@@ -64,10 +65,10 @@ export const GuardRoomScreen: React.FC<Props> = ({
   onDrinkCoffee,
   onOpenRules,
   onEnterFieldMission,
+  onPause,
 }) => {
   const [hovered, setHovered] = useState<LayerId | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [hasReadRules, setHasReadRules] = useState<boolean>(false);
   const { isFullscreen, supported: fullscreenSupported, toggleFullscreen } =
     useFullscreen();
 
@@ -98,7 +99,6 @@ export const GuardRoomScreen: React.FC<Props> = ({
       return;
     }
     if (id === 'rules') {
-      setHasReadRules(true);
       soundManager.playSfx('paper');
       onOpenRules();
       return;
@@ -163,43 +163,6 @@ export const GuardRoomScreen: React.FC<Props> = ({
           </div>
         ))}
 
-        {/* Subtle interactive markers so new & mobile players see all clickable room objects */}
-        <button
-          type="button"
-          className={`guard-hotspot-pin ${!canDrinkCoffee ? 'is-muted' : ''}`}
-          style={{ left: '8%', top: '80%' }}
-          onClick={() => handleClick('coffee')}
-        >
-          ☕ กาแฟ ({state.coffeeRemaining})
-        </button>
-
-        <button
-          type="button"
-          className={`guard-hotspot-pin ${!hasReadRules ? 'is-attention' : ''}`}
-          style={{ left: '24%', top: '75%' }}
-          onClick={() => handleClick('rules')}
-        >
-          📄 {!hasReadRules ? 'อ่านกฎเข้าเวร' : 'กฎ 4 ข้อ'}
-        </button>
-
-        <button
-          type="button"
-          className={`guard-hotspot-pin ${!hasBrokenCamera ? 'is-primary' : ''}`}
-          style={{ left: '50%', top: '57%' }}
-          onClick={() => handleClick('tv')}
-        >
-          📺 ดูกล้อง CCTV
-        </button>
-
-        <button
-          type="button"
-          className={`guard-hotspot-pin ${hasBrokenCamera ? 'is-urgent' : 'is-muted'}`}
-          style={{ left: '88%', top: '48%' }}
-          onClick={() => handleClick('door')}
-        >
-          {hasBrokenCamera ? '⚠ ออกไปซ่อมแซม!' : '🚪 ประตู'}
-        </button>
-
         {activeLayer && (
           <div
             className="guard-hover-label"
@@ -211,7 +174,14 @@ export const GuardRoomScreen: React.FC<Props> = ({
       </div>
 
       <div className="guard-hud-top">
-        <span>{formatShiftTime(state.shiftMinutes)} น.</span>
+        <div className="guard-hud-left">
+          <span>{formatShiftTime(state.shiftMinutes)} น.</span>
+          {onPause && (
+            <button type="button" className="hsh-hud-link" onClick={onPause}>
+              หยุด [P]
+            </button>
+          )}
+        </div>
         <div className="guard-hud-right">
           <span>
             สติ {Math.round(state.sanity)}% | กาแฟ {state.coffeeRemaining}
@@ -219,10 +189,10 @@ export const GuardRoomScreen: React.FC<Props> = ({
           {fullscreenSupported && (
             <button
               type="button"
-              className="btn-fullscreen-mini"
+              className="hsh-hud-link"
               onClick={toggleFullscreen}
             >
-              {isFullscreen ? '⤢ ออกเต็มจอ' : '⛶ เต็มจอ'}
+              {isFullscreen ? 'หน้าต่าง' : 'เต็มจอ'}
             </button>
           )}
         </div>
