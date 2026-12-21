@@ -132,7 +132,19 @@ export const CctvMonitorScreen: React.FC<Props> = ({
 
   // Trigger optional on-view SFX once when opening an anomaly like jump01 / cat
   useEffect(() => {
-    if (isBroken || state.rulesOpen || !activeAnomalyDef?.onViewSfx) {
+    if (isBroken || state.rulesOpen) {
+      lastViewedScareRef.current = null;
+      return;
+    }
+    if (activeAnomalyDef?.onReportJumpscare) {
+      const scare = activeAnomalyDef.onReportJumpscare;
+      if (scare.sfx) soundManager.preloadSfx(scare.sfx as AudioKey);
+      if (scare.imagePath) {
+        const preloadImg = new Image();
+        preloadImg.src = scare.imagePath;
+      }
+    }
+    if (!activeAnomalyDef?.onViewSfx) {
       lastViewedScareRef.current = null;
       return;
     }

@@ -19,9 +19,10 @@ export const JumpscareOverlay: React.FC<Props> = ({ jumpscare, onFinish }) => {
   }, [imgSrc]);
 
   useEffect(() => {
-    soundManager.playSfx('jumpscare');
-    if (jumpscare.sfx && jumpscare.sfx !== 'jumpscare') {
+    if (jumpscare.sfx) {
       soundManager.playSfx(jumpscare.sfx as AudioKey);
+    } else {
+      soundManager.playSfx('jumpscare');
     }
     const duration = jumpscare.durationMs ?? 1150;
     const timer = window.setTimeout(() => {

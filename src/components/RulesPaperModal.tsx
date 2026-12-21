@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { RULES_PAPER_CONTENT } from '../data/rulesContent';
-import { soundManager } from '../engine/soundManager';
 
 interface Props {
   isIntro: boolean;
@@ -10,10 +9,6 @@ interface Props {
 export const RulesPaperModal: React.FC<Props> = ({ isIntro, onClose }) => {
   const onCloseRef = React.useRef(onClose);
   onCloseRef.current = onClose;
-
-  useEffect(() => {
-    soundManager.playSfx('paper');
-  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

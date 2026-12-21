@@ -91,6 +91,16 @@ class SoundManager {
       void this.loadAudioBuffer('static', ctx);
       void this.loadAudioBuffer('tvNoise', ctx);
       void this.loadAudioBuffer('footstep', ctx);
+      void this.loadAudioBuffer('paper', ctx);
+      void this.loadAudioBuffer('jumpscare', ctx);
+      void this.loadAudioBuffer('longgirlscream', ctx);
+    }
+  }
+
+  public preloadSfx(key: AudioKey): void {
+    const ctx = this.ensureContext();
+    if (ctx) {
+      void this.loadAudioBuffer(key, ctx);
     }
   }
 
@@ -800,6 +810,23 @@ class SoundManager {
     }
 
     const scale = SFX_GAIN_SCALE[key] ?? 0.85;
+    const ctx = this.ensureContext();
+    const cachedBuf = this.decodedBuffers.get(key);
+    if (ctx && ctx.state === 'running' && cachedBuf) {
+      const src = ctx.createBufferSource();
+      src.buffer = cachedBuf;
+      const gain = ctx.createGain();
+      gain.gain.value = Math.min(1, rawVol * scale);
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(ctx.currentTime);
+      return;
+    }
+
+    if (ctx) {
+      void this.loadAudioBuffer(key, ctx);
+    }
+
     const audio = new Audio(AUDIO_PATHS[key]);
     audio.volume = Math.min(1, rawVol * scale);
     audio.onerror = () => {

@@ -99,6 +99,7 @@ export const GuardRoomScreen: React.FC<Props> = ({
     }
     if (id === 'rules') {
       setHasReadRules(true);
+      soundManager.playSfx('paper');
       onOpenRules();
       return;
     }

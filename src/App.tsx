@@ -98,12 +98,16 @@ export const App: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Tab') {
         e.preventDefault();
+        soundManager.unlock();
+        if (!state.rulesOpen) {
+          soundManager.playSfx('paper');
+        }
         dispatch({ type: 'TOGGLE_RULES_MODAL' });
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [state.screen]);
+  }, [state.screen, state.rulesOpen]);
 
   return (
     <main className="app-root">
