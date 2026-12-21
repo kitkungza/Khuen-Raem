@@ -16,6 +16,7 @@ const SFX_GAIN_SCALE: Partial<Record<AudioKey, number>> = {
   jump01: 0.85,
   kontoodluk: 0.9,
   wangweng: 0.85,
+  paper: 0.8,
   longgirlscream: 0.9,
   scream: 0.85,
   wind: 0.55,
@@ -32,6 +33,9 @@ class SoundManager {
 
   private brokenNoiseEl: HTMLAudioElement | null = null;
   private brokenNoiseRunning = false;
+
+  private glitchEl: HTMLAudioElement | null = null;
+  private glitchRunning = false;
 
   private fieldAmbientEl: HTMLAudioElement | null = null;
   private fieldAmbientRunning = false;
@@ -109,6 +113,12 @@ class SoundManager {
     if (this.brokenNoiseEl) {
       this.brokenNoiseEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.55);
     }
+    if (this.glitchEl) {
+      this.glitchEl.volume = Math.min(
+        1,
+        this.volumes.master * this.volumes.sfx * (SFX_GAIN_SCALE.tvGlitch ?? 0.85)
+      );
+    }
     if (this.fieldAmbientEl) {
       this.fieldAmbientEl.volume = Math.min(1, ambBase * (SFX_GAIN_SCALE.wind ?? 0.55));
     }
@@ -184,6 +194,31 @@ class SoundManager {
     }
     this.brokenNoiseEl.volume = Math.min(1, this.volumes.master * this.volumes.sfx * 0.55);
     this.brokenNoiseEl.play().catch(() => undefined);
+  }
+
+  public setGlitchRunning(running: boolean): void {
+    if (this.glitchRunning === running) return;
+    this.glitchRunning = running;
+
+    if (!running) {
+      if (this.glitchEl) {
+        this.glitchEl.pause();
+        this.glitchEl.currentTime = 0;
+      }
+      return;
+    }
+
+    if (!this.glitchEl) {
+      const el = new Audio(AUDIO_PATHS.tvGlitch);
+      el.loop = true;
+      this.glitchEl = el;
+    }
+    this.glitchEl.currentTime = 0;
+    this.glitchEl.volume = Math.min(
+      1,
+      this.volumes.master * this.volumes.sfx * (SFX_GAIN_SCALE.tvGlitch ?? 0.85)
+    );
+    this.glitchEl.play().catch(() => undefined);
   }
 
   public setFieldAmbientRunning(running: boolean): void {
@@ -808,6 +843,8 @@ class SoundManager {
         this.playTone(ctx, 210, 120, 0.45, 'sawtooth', vol * 0.38);
       } else if (key === 'wangweng') {
         this.playTone(ctx, 310, 260, 0.5, 'sine', vol * 0.3);
+      } else if (key === 'paper') {
+        this.playNoiseBurst(ctx, 0.14, vol * 0.12, 2400);
       }
     } catch {
       // ignore synth error

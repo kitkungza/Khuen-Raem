@@ -112,10 +112,15 @@ export const CctvMonitorScreen: React.FC<Props> = ({
     if (!justBroke || state.pendingJumpscare) return;
 
     setIsGlitching(true);
-    soundManager.playSfx('tvGlitch');
     const timer = window.setTimeout(() => setIsGlitching(false), 800);
     return () => window.clearTimeout(timer);
   }, [state.currentCamera, isBroken, state.pendingJumpscare]);
+
+  // Keep TVglitch.mp3 strictly synced to isGlitching so sound stops the instant camera recovers
+  useEffect(() => {
+    soundManager.setGlitchRunning(isGlitching && !state.rulesOpen);
+    return () => soundManager.setGlitchRunning(false);
+  }, [isGlitching, state.rulesOpen]);
 
   // Loop TVnoise.mp3 while a broken camera is showing NO SIGNAL
   useEffect(() => {
@@ -208,7 +213,6 @@ export const CctvMonitorScreen: React.FC<Props> = ({
             const flashMs = flash.flashDurationMs ?? 420;
             sequenceBusyRef.current = true;
             setIsGlitching(true);
-            soundManager.playSfx('tvGlitch');
 
             const t1 = window.setTimeout(() => {
               setIsGlitching(false);
@@ -218,7 +222,6 @@ export const CctvMonitorScreen: React.FC<Props> = ({
             const t2 = window.setTimeout(() => {
               setFlashImage(null);
               setIsGlitching(true);
-              soundManager.playSfx('tvGlitch');
             }, 500 + flashMs);
             const t3 = window.setTimeout(() => {
               setIsGlitching(false);
@@ -230,7 +233,6 @@ export const CctvMonitorScreen: React.FC<Props> = ({
             // cam01_stand: glitch -> jump01.jpg jumpscare + camera breaks for repair
             sequenceBusyRef.current = true;
             setIsGlitching(true);
-            soundManager.playSfx('tvGlitch');
 
             const t1 = window.setTimeout(() => {
               setIsGlitching(false);

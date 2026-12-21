@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAnomalyById } from '../data/anomalies';
+import { ANOMALIES, getAnomalyById } from '../data/anomalies';
 import { CAMERAS } from '../data/cameras';
 import { CHAPTERS } from '../data/chapters';
 import { MISSIONS } from '../data/missions';
@@ -707,5 +707,44 @@ describe('khuen-raem gameEngine', () => {
     const replayed = gameReducer(cam6State, { type: 'QUICK_REPLAY_SHIFT' });
     expect(replayed.screen).toBe('cctv');
     expect(replayed.shiftMinutes).toBe(0);
+  });
+
+  it('never spawns an anomaly on the currently viewed camera or recycles resolved anomalies', () => {
+    for (let i = 0; i < 20; i += 1) {
+      let s: GameState = {
+        ...createInitialState(),
+        screen: 'cctv',
+        currentCamera: 'CAM-01',
+        shiftMinutes: 250,
+        spawnCooldownMs: 0,
+      };
+      s = gameReducer(s, {
+        type: 'TICK_CLOCK',
+        deltaMs: 250,
+        isViewingMonitor: true,
+        rng: () => i / 20,
+      });
+      if (s.activeAnomalies.length > 0) {
+        expect(s.activeAnomalies[0].cameraId).not.toBe('CAM-01');
+      }
+    }
+
+    // Once all anomalies are resolved, nothing should recycle
+    const allIds = ANOMALIES.map((a) => a.id);
+    let exhausted: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      currentCamera: 'CAM-01',
+      shiftMinutes: 250,
+      spawnCooldownMs: 0,
+      resolvedAnomalyIds: allIds,
+    };
+    exhausted = gameReducer(exhausted, {
+      type: 'TICK_CLOCK',
+      deltaMs: 250,
+      isViewingMonitor: true,
+      rng: () => 0.3,
+    });
+    expect(exhausted.activeAnomalies).toHaveLength(0);
   });
 });
