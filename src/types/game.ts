@@ -165,6 +165,7 @@ export interface GameState {
   shiftMinutes: number; // 0 = 23:30, 30 = 00:00, 390 = 06:00
   msRemainder: number;
   currentCamera: CameraId;
+  cameraDwellMs: number;
   rulesOpen: boolean;
 
   sanity: number;
@@ -197,6 +198,7 @@ export interface GameState {
 export type GameAction =
   | { type: 'OPEN_CHAPTER_SELECT' }
   | { type: 'START_NEW_SHIFT' }
+  | { type: 'QUICK_REPLAY_SHIFT' }
   | { type: 'FINISH_INTRO_VIDEO' }
   | { type: 'FINISH_TRANSITION_CARD' }
   | { type: 'DISMISS_RULES_INTRO' }

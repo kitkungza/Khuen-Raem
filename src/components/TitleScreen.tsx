@@ -105,7 +105,7 @@ export const TitleScreen: React.FC<Props> = ({ onStartShift }) => {
         </div>
 
         <div className="title-footer-hint">
-          TIP: ใช้ปุ่ม A/D หรือลูกศรสลับกล้อง • กดคลิกซ้ายค้างเพื่อรายงานสิ่งผิดปกติ
+          TIP: ใช้ Q/E, A/D หรือเลข 1–6 สลับกล้อง • กดค้างบนจุดผิดปกติเพื่อรายงาน
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { RULES_PAPER_CONTENT } from '../data/rulesContent';
 
 interface Props {
@@ -7,6 +7,18 @@ interface Props {
 }
 
 export const RulesPaperModal: React.FC<Props> = ({ isIntro, onClose }) => {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [onClose]);
+
   return (
     <div className="modal-backdrop rules-paper-stage" role="dialog" aria-modal="true">
       <article className="rules-paper">
@@ -162,7 +174,7 @@ export const RulesPaperModal: React.FC<Props> = ({ isIntro, onClose }) => {
 
       <div className="rules-actions">
         <button type="button" className="btn-paper-accept" onClick={onClose}>
-          {isIntro ? 'เริ่มงาน' : 'พับเก็บกระดาษ [TAB]'}
+          {isIntro ? 'เริ่มงาน' : 'พับเก็บกระดาษ [ESC / TAB]'}
         </button>
       </div>
     </div>

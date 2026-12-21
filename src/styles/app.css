@@ -52,6 +52,7 @@
 .rec-dot {
   width: 10px;
   height: 10px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: var(--color-danger);
   box-shadow: 0 0 8px var(--color-danger);
@@ -1750,7 +1751,7 @@
   height: 100%;
   background: #040605;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   overflow: hidden;
   user-select: none;
@@ -2420,13 +2421,17 @@
   position: relative;
   width: 100%;
   height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
   background: #000;
   overflow: hidden;
 }
 
 .cctv-fullscreen-stage {
-  width: 100%;
-  height: 100%;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
   cursor: crosshair;
   touch-action: none;
   user-select: none;
@@ -2487,13 +2492,49 @@
 }
 
 .cctv-hud-tc {
-  top: 22px;
+  top: 18px;
   left: 50%;
   transform: translateX(-50%);
   pointer-events: none;
-  font-size: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.cctv-hud-cam-code {
+  font-size: 21px;
   font-weight: 700;
   letter-spacing: 0.14em;
+  line-height: 1.1;
+}
+
+.cctv-hud-cam-room {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(212, 221, 214, 0.86);
+  letter-spacing: 0.02em;
+}
+
+.cctv-hud-phase {
+  margin-top: 3px;
+  padding: 2px 9px;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  background: rgba(5, 8, 6, 0.8);
+  white-space: nowrap;
+}
+
+.cctv-hud-phase.is-prep {
+  color: var(--color-warning);
+}
+
+.cctv-hud-phase.is-mission {
+  color: #ff7b7b;
 }
 
 .cctv-hud-tr {
@@ -2586,4 +2627,260 @@
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.04em;
+}
+
+.cctv-hud-bc {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 33;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cctv-quick-cam-btn {
+  padding: 4px 9px;
+  background: rgba(6, 10, 8, 0.72);
+  border: 1px solid rgba(212, 221, 214, 0.28);
+  color: rgba(226, 234, 228, 0.82);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.cctv-quick-cam-btn:hover,
+.cctv-quick-cam-btn:focus-visible {
+  background: rgba(224, 159, 62, 0.22);
+  border-color: var(--color-warning);
+  color: #fff;
+  outline: none;
+}
+
+.cctv-quick-cam-btn.is-active {
+  background: rgba(89, 169, 106, 0.26);
+  border-color: var(--color-ok);
+  color: #fff;
+}
+
+.cctv-quick-cam-btn.is-broken {
+  background: rgba(214, 40, 40, 0.28);
+  border-color: var(--color-danger);
+  color: #ffbdbd;
+}
+
+/* Guard Room interactive object callout pins */
+.guard-hotspot-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  padding: 5px 11px;
+  background: rgba(7, 11, 9, 0.82);
+  border: 1px solid rgba(212, 221, 214, 0.36);
+  color: #eef4ef;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.78);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.guard-hotspot-pin:hover,
+.guard-hotspot-pin:focus-visible {
+  transform: translate(-50%, -50%) scale(1.06);
+  border-color: var(--color-warning);
+  background: rgba(18, 26, 21, 0.95);
+  outline: none;
+}
+
+.guard-hotspot-pin.is-primary {
+  border-color: rgba(89, 169, 106, 0.75);
+  box-shadow: 0 0 14px rgba(89, 169, 106, 0.22), 0 6px 18px rgba(0, 0, 0, 0.8);
+}
+
+.guard-hotspot-pin.is-attention {
+  border-color: var(--color-warning);
+  color: #ffd79a;
+  animation: pinPulseWarn 1.6s ease-in-out infinite;
+}
+
+.guard-hotspot-pin.is-urgent {
+  background: rgba(120, 18, 18, 0.9);
+  border-color: #ff5c5c;
+  color: #fff;
+  animation: redBlink 0.85s infinite;
+}
+
+.guard-hotspot-pin.is-muted {
+  opacity: 0.72;
+}
+
+@keyframes pinPulseWarn {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(224, 159, 62, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(224, 159, 62, 0.52);
+  }
+}
+
+/* Mobile & narrow viewport non-overlap rules */
+@media (max-width: 900px) {
+  .chapter-card-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 680px) {
+  .cctv-hud-tl {
+    top: 10px;
+    left: 10px;
+    gap: 6px;
+  }
+
+  .cctv-hud-rec {
+    font-size: 14px;
+  }
+
+  .cctv-hud-back {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+
+  .cctv-hud-tr {
+    top: 12px;
+    right: 12px;
+    font-size: 15px;
+  }
+
+  .cctv-hud-tc {
+    top: 46px;
+    width: 92vw;
+  }
+
+  .cctv-hud-cam-code {
+    font-size: 16px;
+  }
+
+  .cctv-hud-cam-room {
+    font-size: 11.5px;
+  }
+
+  .cctv-hud-bc {
+    bottom: 54px;
+    gap: 4px;
+  }
+
+  .cctv-quick-cam-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  .cctv-hud-bl {
+    left: 10px;
+    bottom: 12px;
+    gap: 6px;
+  }
+
+  .cctv-sanity-track {
+    width: 84px;
+    height: 10px;
+  }
+
+  .cctv-hud-sanity-label,
+  .cctv-hud-sanity-val {
+    font-size: 12px;
+  }
+
+  .cctv-hud-br {
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .cctv-hud-stat {
+    font-size: 12px;
+  }
+
+  .guard-hotspot-pin {
+    padding: 3px 7px;
+    font-size: 10.5px;
+  }
+
+  .field-top-objective {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+
+  .field-node-caption {
+    top: 46px;
+    left: 10px;
+    right: auto;
+    font-size: 11px;
+  }
+
+  .field-bottom-bar {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+  }
+
+  .field-bottom-bar .btn-desk {
+    white-space: nowrap;
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 560px) {
+  .repair-photo-modal,
+  .camera-photo-modal {
+    width: 96vw;
+    height: min(560px, 88dvh);
+    aspect-ratio: auto;
+  }
+
+  .breaker-photo-bay,
+  .camera-photo-bay {
+    top: 6%;
+    left: 5%;
+    right: 5%;
+    bottom: 6%;
+    padding: 10px;
+  }
+
+  .realistic-switch-btn,
+  .realistic-wire-btn,
+  .repair-bay-btn {
+    min-height: 34px;
+  }
+}
+
+@media (max-height: 460px) {
+  .repair-photo-modal,
+  .camera-photo-modal {
+    width: min(760px, 94vw);
+    height: 94dvh;
+    aspect-ratio: auto;
+  }
+
+  .breaker-photo-bay,
+  .camera-photo-bay {
+    top: 7%;
+    left: 11%;
+    right: 11%;
+    bottom: 7%;
+    padding: 6px 10px;
+  }
 }

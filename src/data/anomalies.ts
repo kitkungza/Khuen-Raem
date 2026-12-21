@@ -400,6 +400,28 @@ export const ANOMALIES: AnomalyDef[] = [
     hitbox: { x: 50, y: 66, w: 22, h: 30 },
     placeholderKind: 'crouching_desk',
   },
+
+  // CAM-06: โถงบันได ชั้น 3 (2 Real Anomalies)
+  {
+    id: 'cam06_peek',
+    cameraId: 'CAM-06',
+    level: 2,
+    titleTh: 'ใบหน้าหญิงซีดและมือโผล่แอบมองจากหลังเสาโถงบันได',
+    imagePath: '/assets/cameras/cam06_peek.jpg',
+    onViewSfx: 'wangweng',
+    hitbox: { x: 31, y: 35, w: 15, h: 30 },
+    placeholderKind: 'pale_hand',
+  },
+  {
+    id: 'cam06_silhouette',
+    cameraId: 'CAM-06',
+    level: 3,
+    titleTh: 'เงาดำร่างสูงยืนจ้องนิ่งอยู่กลางโถงบันไดชั้น 3',
+    imagePath: '/assets/cameras/cam06_silhouette.jpg',
+    onViewSfx: 'wangweng',
+    hitbox: { x: 42, y: 31, w: 17, h: 54 },
+    placeholderKind: 'tall_silhouette',
+  },
 ];
 
 export function getAnomalyById(id: string): AnomalyDef | undefined {

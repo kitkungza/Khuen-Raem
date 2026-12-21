@@ -131,6 +131,11 @@ export const App: React.FC = () => {
           onIntroComplete={() => dispatch({ type: 'FINISH_INTRO_VIDEO' })}
           onRestartToTitle={() => dispatch({ type: 'RESTART_TO_TITLE' })}
           onReplayShift={() => dispatch({ type: 'START_NEW_SHIFT' })}
+          onQuickReplayShift={() => {
+            soundManager.unlock();
+            setWakeRoomFade(true);
+            dispatch({ type: 'QUICK_REPLAY_SHIFT' });
+          }}
         />
       )}
 

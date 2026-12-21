@@ -10,6 +10,7 @@ interface Props {
   onIntroComplete: () => void;
   onRestartToTitle: () => void;
   onReplayShift: () => void;
+  onQuickReplayShift?: () => void;
 }
 
 export const VideoCutscene: React.FC<Props> = ({
@@ -17,6 +18,7 @@ export const VideoCutscene: React.FC<Props> = ({
   onIntroComplete,
   onRestartToTitle,
   onReplayShift,
+  onQuickReplayShift,
 }) => {
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoEnded, setVideoEnded] = useState(false);
@@ -204,7 +206,7 @@ export const VideoCutscene: React.FC<Props> = ({
             <span style={{ fontSize: 11 }}>
               ไฟล์วิดีโอคัตซีนจบ: {videoSrc}
             </span>
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="btn-dvr-ghost"
@@ -214,11 +216,20 @@ export const VideoCutscene: React.FC<Props> = ({
               </button>
               <button
                 type="button"
-                className="btn-dvr-primary"
+                className="btn-dvr-ghost"
                 onClick={onReplayShift}
               >
-                เริ่มกะใหม่
+                เริ่มใหม่ตั้งแต่คัตซีน
               </button>
+              {onQuickReplayShift && (
+                <button
+                  type="button"
+                  className="btn-dvr-primary"
+                  onClick={onQuickReplayShift}
+                >
+                  ⚡ เข้าเวรใหม่ทันที
+                </button>
+              )}
             </div>
           </div>
         </div>

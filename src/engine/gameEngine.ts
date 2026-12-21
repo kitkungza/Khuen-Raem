@@ -17,6 +17,7 @@ export const SHIFT_END_MINUTE = 390; // 06:00
 export const MAX_FALSE_REPORTS = 5;
 export const MAX_IGNORED_ROUNDS = 5;
 export const IGNORE_TICK_MS = 60000;
+export const MIN_CAMERA_DWELL_FOR_IGNORE_MS = 2500;
 export const COFFEE_INITIAL = 3;
 export const COFFEE_HEAL = 30;
 export const COFFEE_COOLDOWN_MS = 5000;
@@ -33,6 +34,7 @@ export function createInitialState(): GameState {
     shiftMinutes: 0,
     msRemainder: 0,
     currentCamera: 'CAM-01',
+    cameraDwellMs: MIN_CAMERA_DWELL_FOR_IGNORE_MS,
     rulesOpen: false,
 
     sanity: 100,
@@ -177,7 +179,11 @@ function checkCameraIgnorePenalty(
   state: GameState,
   leavingCamera: CameraId
 ): GameState {
-  if (state.shiftMinutes < PREP_END_MINUTE || state.activeMissionId) {
+  if (
+    state.shiftMinutes < PREP_END_MINUTE ||
+    state.activeMissionId ||
+    state.cameraDwellMs < MIN_CAMERA_DWELL_FOR_IGNORE_MS
+  ) {
     return state;
   }
   const hasUnresolvedOnCam = state.activeAnomalies.some(
@@ -225,6 +231,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...createInitialState(),
         screen: 'intro_video',
+      };
+
+    case 'QUICK_REPLAY_SHIFT':
+      return {
+        ...createInitialState(),
+        screen: 'cctv',
+        rulesOpen: false,
       };
 
     case 'FINISH_INTRO_VIDEO':
@@ -330,6 +343,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       // Anomaly spawn & ignore tick run ONLY when actively watching the CCTV monitor,
       // with no rules overlay and no active field repair mission blocking the cameras.
       const isViewingMonitor = action.isViewingMonitor ?? true;
+      if (nextState.screen === 'cctv' && isViewingMonitor && !nextState.rulesOpen) {
+        nextState = {
+          ...nextState,
+          cameraDwellMs: nextState.cameraDwellMs + action.deltaMs,
+        };
+      }
       if (
         nextState.screen === 'cctv' &&
         isViewingMonitor &&
@@ -419,6 +438,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...afterPenalty,
         currentCamera: action.cameraId,
+        cameraDwellMs: 0,
       };
     }
 
@@ -434,6 +454,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...afterPenalty,
         currentCamera: targetId,
+        cameraDwellMs: 0,
       };
     }
 
@@ -545,9 +566,27 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'DRINK_COFFEE': {
       if (state.screen !== 'cctv' && state.screen !== 'field') return state;
-      if (state.coffeeRemaining <= 0) return state;
-      if (state.coffeeCooldownMs > 0) return state;
-      if (state.sanity >= 100) return state;
+      if (state.coffeeRemaining <= 0) {
+        return {
+          ...state,
+          feedbackText: 'กาแฟหมดแล้ว (0/3 แก้ว)',
+          feedbackTimerMs: 2200,
+        };
+      }
+      if (state.coffeeCooldownMs > 0) {
+        return {
+          ...state,
+          feedbackText: `รอกาแฟออกฤทธิ์อีก ${Math.ceil(state.coffeeCooldownMs / 1000)} วินาที`,
+          feedbackTimerMs: 2000,
+        };
+      }
+      if (state.sanity >= 100) {
+        return {
+          ...state,
+          feedbackText: 'ค่าสติยังเต็มอยู่ (100%) — เก็บกาแฟไว้ดื่มตอนสติลด',
+          feedbackTimerMs: 2400,
+        };
+      }
 
       const nextSanity = Math.min(100, state.sanity + COFFEE_HEAL);
       return {
@@ -791,6 +830,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...state,
         shiftMinutes: Math.max(state.shiftMinutes, PREP_END_MINUTE),
+        cameraDwellMs:
+          target.cameraId === state.currentCamera
+            ? Math.max(state.cameraDwellMs, MIN_CAMERA_DWELL_FOR_IGNORE_MS)
+            : state.cameraDwellMs,
         brokenCameras: state.brokenCameras.filter((id) => id !== target.cameraId),
         activeAnomalies: [
           ...filtered,

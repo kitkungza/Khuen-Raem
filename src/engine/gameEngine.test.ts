@@ -13,6 +13,7 @@ import {
   IGNORE_TICK_MS,
   MAX_FALSE_REPORTS,
   MAX_IGNORED_ROUNDS,
+  MIN_CAMERA_DWELL_FOR_IGNORE_MS,
   MS_PER_GAME_MINUTE,
   POST_MISSION_GRACE_MS,
   PREP_END_MINUTE,
@@ -643,5 +644,68 @@ describe('khuen-raem gameEngine', () => {
     });
     expect(rareHitState.pendingJumpscare?.imagePath).toBe('/assets/field/field_jumpscare.jpg');
     expect(rareHitState.sanity).toBe(65);
+  });
+
+  it('protects fast camera scrolling (<2.5s dwell) from unfair ignore penalty, gives coffee feedback at 100% sanity, covers CAM-06 anomalies, and supports QUICK_REPLAY_SHIFT', () => {
+    // 1. Fast scrolling past an unseen anomaly on CAM-02 (<2.5s dwell) must NOT penalize
+    let state: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: PREP_END_MINUTE + 15,
+      currentCamera: 'CAM-01',
+    };
+    state = gameReducer(state, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-02',
+      anomalyId: 'cam02_com',
+    });
+
+    // Step onto CAM-02 (dwell becomes 0ms) and immediately step past to CAM-03 after only 400ms
+    state = gameReducer(state, { type: 'STEP_CAMERA', direction: 1 });
+    expect(state.currentCamera).toBe('CAM-02');
+    state = gameReducer(state, { type: 'TICK_CLOCK', deltaMs: 400 });
+    state = gameReducer(state, { type: 'STEP_CAMERA', direction: 1 });
+    expect(state.currentCamera).toBe('CAM-03');
+    expect(state.ignoredAnomalyCount).toBe(0);
+
+    // Return to CAM-02, dwell >= 2.5s, then step away -> now counts as ignored (+1)
+    state = gameReducer(state, { type: 'STEP_CAMERA', direction: -1 });
+    expect(state.currentCamera).toBe('CAM-02');
+    state = gameReducer(state, {
+      type: 'TICK_CLOCK',
+      deltaMs: MIN_CAMERA_DWELL_FOR_IGNORE_MS + 100,
+    });
+    state = gameReducer(state, { type: 'STEP_CAMERA', direction: 1 });
+    expect(state.ignoredAnomalyCount).toBe(1);
+
+    // 2. Drinking coffee at 100% sanity leaves cup count intact and returns helpful toast
+    const coffeeAttempt = gameReducer(state, { type: 'DRINK_COFFEE' });
+    expect(coffeeAttempt.coffeeRemaining).toBe(3);
+    expect(coffeeAttempt.feedbackText).toContain('100%');
+
+    // 3. CAM-06 now has real anomalies that resolve inside their hitbox
+    let cam6State: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: 260,
+      currentCamera: 'CAM-06',
+    };
+    cam6State = gameReducer(cam6State, {
+      type: 'DEV_FORCE_ANOMALY',
+      cameraId: 'CAM-06',
+      anomalyId: 'cam06_peek',
+    });
+    const peekDef = getAnomalyById('cam06_peek')!;
+    cam6State = gameReducer(cam6State, {
+      type: 'REPORT_AT_POINT',
+      xPct: peekDef.hitbox.x + peekDef.hitbox.w / 2,
+      yPct: peekDef.hitbox.y + peekDef.hitbox.h / 2,
+    });
+    expect(cam6State.activeAnomalies).toHaveLength(0);
+
+    // 4. QUICK_REPLAY_SHIFT jumps straight to 23:30 cctv/guard room without replaying intro video
+    const replayed = gameReducer(cam6State, { type: 'QUICK_REPLAY_SHIFT' });
+    expect(replayed.screen).toBe('cctv');
+    expect(replayed.shiftMinutes).toBe(0);
   });
 });

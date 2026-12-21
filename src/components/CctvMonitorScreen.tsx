@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getAnomalyById } from '../data/anomalies';
-import { getCameraById } from '../data/cameras';
+import { CAMERAS, getCameraById } from '../data/cameras';
 import { getMissionById } from '../data/missions';
 import {
   formatShiftTime,
   isPointInHitbox,
   MAX_FALSE_REPORTS,
   MAX_IGNORED_ROUNDS,
+  PREP_END_MINUTE,
 } from '../engine/gameEngine';
 import { AudioKey } from '../data/mediaManifest';
 import { soundManager } from '../engine/soundManager';
@@ -33,8 +34,10 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   state,
   devDrawEnabled,
   onDrawnHitbox,
+  onSwitchCamera,
   onStepCamera,
   onReportPoint,
+  onToggleRules,
   onEnterFieldMission,
   onBackToRoom,
 }) => {
@@ -156,13 +159,27 @@ export const CctvMonitorScreen: React.FC<Props> = ({
       ) {
         soundManager.playSfx('static');
         onStepCamera(1);
+      } else if (e.key >= '1' && e.key <= '6') {
+        const idx = Number(e.key) - 1;
+        const target = CAMERAS[idx];
+        if (target && target.id !== state.currentCamera) {
+          soundManager.playSfx('static');
+          onSwitchCamera(target.id);
+        }
       } else if (e.key === 'Escape' && onBackToRoom) {
         onBackToRoom();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [state.rulesOpen, state.pendingJumpscare, onStepCamera, onBackToRoom]);
+  }, [
+    state.rulesOpen,
+    state.pendingJumpscare,
+    state.currentCamera,
+    onStepCamera,
+    onSwitchCamera,
+    onBackToRoom,
+  ]);
 
   const isHolding = holdState !== null;
 
@@ -326,6 +343,7 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   };
 
   const lowSanity = state.sanity < 40;
+  const isPrep = state.shiftMinutes < PREP_END_MINUTE;
   const clockStr = formatShiftTime(state.shiftMinutes);
   const camDisplayName = currentCam.id.replace('-', ' ');
   const sanityColor =
@@ -477,6 +495,17 @@ export const CctvMonitorScreen: React.FC<Props> = ({
               [ESC] กลับ
             </button>
           )}
+          <button
+            type="button"
+            className="cctv-hud-back"
+            onClick={() => {
+              soundManager.unlock();
+              onToggleRules();
+            }}
+            title="อ่านกฎการทำงาน [TAB]"
+          >
+            📄 กฎ
+          </button>
           {fullscreenSupported && (
             <button
               type="button"
@@ -489,7 +518,19 @@ export const CctvMonitorScreen: React.FC<Props> = ({
           )}
         </div>
 
-        <div className="cctv-hud-tc">{camDisplayName}</div>
+        <div className="cctv-hud-tc">
+          <div className="cctv-hud-cam-code">{camDisplayName}</div>
+          <div className="cctv-hud-cam-room">{currentCam.nameTh}</div>
+          {activeMission ? (
+            <div className="cctv-hud-phase is-mission">
+              ⚠ {state.objectiveText}
+            </div>
+          ) : isPrep ? (
+            <div className="cctv-hud-phase is-prep">
+              ช่วงจำห้องปกติ (กะจริงเริ่ม 00:00 น.)
+            </div>
+          ) : null}
+        </div>
 
         <div className="cctv-hud-tr">{clockStr}</div>
 
@@ -528,6 +569,32 @@ export const CctvMonitorScreen: React.FC<Props> = ({
           <span className="cctv-hud-sanity-val" style={{ color: sanityColor }}>
             {state.sanity}%
           </span>
+        </div>
+
+        {/* Bottom-center: Direct camera quick-jump strip (1-6) */}
+        <div className="cctv-hud-bc" role="navigation" aria-label="เลือกกล้องด่วน">
+          {CAMERAS.map((cam, idx) => {
+            const active = cam.id === state.currentCamera;
+            const broken = state.brokenCameras.includes(cam.id);
+            return (
+              <button
+                key={cam.id}
+                type="button"
+                className={`cctv-quick-cam-btn ${active ? 'is-active' : ''} ${
+                  broken ? 'is-broken' : ''
+                }`}
+                title={`${cam.id}: ${cam.nameTh} [${idx + 1}]`}
+                onClick={() => {
+                  if (cam.id === state.currentCamera) return;
+                  soundManager.unlock();
+                  soundManager.playSfx('static');
+                  onSwitchCamera(cam.id);
+                }}
+              >
+                0{idx + 1}
+              </button>
+            );
+          })}
         </div>
 
         {/* Bottom-right: Anomaly count (top) & False report count (bottom) */}

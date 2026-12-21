@@ -67,6 +67,7 @@ export const GuardRoomScreen: React.FC<Props> = ({
 }) => {
   const [hovered, setHovered] = useState<LayerId | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [hasReadRules, setHasReadRules] = useState<boolean>(false);
   const { isFullscreen, supported: fullscreenSupported, toggleFullscreen } =
     useFullscreen();
 
@@ -79,6 +80,11 @@ export const GuardRoomScreen: React.FC<Props> = ({
   const hasBrokenCamera =
     state.brokenCameras.length > 0 && state.activeMissionId !== null;
 
+  const canDrinkCoffee =
+    state.coffeeRemaining > 0 &&
+    state.coffeeCooldownMs <= 0 &&
+    state.sanity < 100;
+
   const handleClick = (id: LayerId) => {
     soundManager.unlock();
     if (id === 'tv') {
@@ -87,11 +93,12 @@ export const GuardRoomScreen: React.FC<Props> = ({
       return;
     }
     if (id === 'coffee') {
-      soundManager.playSfx('coffee');
+      soundManager.playSfx(canDrinkCoffee ? 'coffee' : 'static');
       onDrinkCoffee();
       return;
     }
     if (id === 'rules') {
+      setHasReadRules(true);
       onOpenRules();
       return;
     }
@@ -100,7 +107,7 @@ export const GuardRoomScreen: React.FC<Props> = ({
         soundManager.playSfx('footstep');
         onEnterFieldMission();
       } else {
-        setNotice('ไม่มีกล้องเสีย');
+        setNotice('ไม่มีกล้องหรือตู้ไฟเสียในตอนนี้');
       }
     }
   };
@@ -154,6 +161,43 @@ export const GuardRoomScreen: React.FC<Props> = ({
             </button>
           </div>
         ))}
+
+        {/* Subtle interactive markers so new & mobile players see all clickable room objects */}
+        <button
+          type="button"
+          className={`guard-hotspot-pin ${!canDrinkCoffee ? 'is-muted' : ''}`}
+          style={{ left: '8%', top: '80%' }}
+          onClick={() => handleClick('coffee')}
+        >
+          ☕ กาแฟ ({state.coffeeRemaining})
+        </button>
+
+        <button
+          type="button"
+          className={`guard-hotspot-pin ${!hasReadRules ? 'is-attention' : ''}`}
+          style={{ left: '24%', top: '75%' }}
+          onClick={() => handleClick('rules')}
+        >
+          📄 {!hasReadRules ? 'อ่านกฎเข้าเวร' : 'กฎ 4 ข้อ'}
+        </button>
+
+        <button
+          type="button"
+          className={`guard-hotspot-pin ${!hasBrokenCamera ? 'is-primary' : ''}`}
+          style={{ left: '50%', top: '57%' }}
+          onClick={() => handleClick('tv')}
+        >
+          📺 ดูกล้อง CCTV
+        </button>
+
+        <button
+          type="button"
+          className={`guard-hotspot-pin ${hasBrokenCamera ? 'is-urgent' : 'is-muted'}`}
+          style={{ left: '88%', top: '48%' }}
+          onClick={() => handleClick('door')}
+        >
+          {hasBrokenCamera ? '⚠ ออกไปซ่อมแซม!' : '🚪 ประตู'}
+        </button>
 
         {activeLayer && (
           <div
