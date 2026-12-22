@@ -37,6 +37,9 @@ class SoundManager {
   private glitchEl: HTMLAudioElement | null = null;
   private glitchRunning = false;
 
+  private generatorEl: HTMLAudioElement | null = null;
+  private generatorRunning = false;
+
   private paused = false;
 
   private fieldAmbientEl: HTMLAudioElement | null = null;
@@ -134,6 +137,9 @@ class SoundManager {
     if (this.fieldAmbientEl) {
       this.fieldAmbientEl.volume = Math.min(1, ambBase * (SFX_GAIN_SCALE.wind ?? 0.55));
     }
+    if (this.generatorEl) {
+      this.generatorEl.volume = Math.min(1, ambBase * 0.28);
+    }
     if (this.heartbeatEl) {
       this.heartbeatEl.volume = this.getHeartbeatVolume(this.heartbeatLevel);
     }
@@ -153,6 +159,7 @@ class SoundManager {
       this.ambientEl?.pause();
       this.brokenNoiseEl?.pause();
       this.glitchEl?.pause();
+      this.generatorEl?.pause();
       this.fieldAmbientEl?.pause();
       this.heartbeatEl?.pause();
       this.stopFootsteps();
@@ -176,6 +183,9 @@ class SoundManager {
     }
     if (this.glitchRunning && this.glitchEl) {
       this.glitchEl.play().catch(() => undefined);
+    }
+    if (this.generatorRunning && this.generatorEl) {
+      this.generatorEl.play().catch(() => undefined);
     }
     if (this.fieldAmbientRunning && this.fieldAmbientEl) {
       this.fieldAmbientEl.play().catch(() => undefined);
@@ -270,6 +280,32 @@ class SoundManager {
       this.volumes.master * this.volumes.sfx * (SFX_GAIN_SCALE.tvGlitch ?? 0.85)
     );
     this.glitchEl.play().catch(() => undefined);
+  }
+
+  public setGeneratorRunning(running: boolean): void {
+    if (this.generatorRunning === running) return;
+    this.generatorRunning = running;
+
+    if (!running) {
+      if (this.generatorEl) {
+        this.generatorEl.pause();
+        this.generatorEl.currentTime = 0;
+      }
+      return;
+    }
+
+    if (!this.generatorEl) {
+      const el = new Audio(AUDIO_PATHS.generator);
+      el.loop = true;
+      this.generatorEl = el;
+    }
+    this.generatorEl.volume = Math.min(
+      1,
+      this.volumes.master * this.volumes.ambient * 0.28
+    );
+    if (!this.paused) {
+      this.generatorEl.play().catch(() => undefined);
+    }
   }
 
   public setFieldAmbientRunning(running: boolean): void {

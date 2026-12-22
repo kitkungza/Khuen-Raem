@@ -759,7 +759,7 @@ describe('khuen-raem gameEngine', () => {
     expect(exhausted.activeAnomalies).toHaveLength(0);
   });
 
-  it('drains CAM-06 generator over 40s, charges over 10s, pauses in field, and requires breaker + camera repair on outage', () => {
+  it('drains CAM-06 generator over 60s, charges over 10s, pauses in field, and requires breaker + camera repair on outage', () => {
     let state: GameState = {
       ...createInitialState(),
       screen: 'cctv',
@@ -767,7 +767,7 @@ describe('khuen-raem gameEngine', () => {
       generatorPower: 100,
     };
 
-    // Half drain (20s) -> 50%
+    // Half drain (30s) -> 50%
     state = gameReducer(state, {
       type: 'TICK_CLOCK',
       deltaMs: GENERATOR_DRAIN_MS / 2,

@@ -144,6 +144,14 @@ export const CctvMonitorScreen: React.FC<Props> = ({
     }
   }, [state.currentCamera, isBroken, state.rulesOpen]);
 
+  // Play gentle Generator.mp3 loop while viewing CAM-06
+  useEffect(() => {
+    soundManager.setGeneratorRunning(
+      state.currentCamera === 'CAM-06' && !isBroken && !state.rulesOpen
+    );
+    return () => soundManager.setGeneratorRunning(false);
+  }, [state.currentCamera, isBroken, state.rulesOpen]);
+
   // Charge CAM-06 generator continuously while button is held (10s full)
   useEffect(() => {
     onChargingChange?.(isChargingGen);
@@ -396,9 +404,16 @@ export const CctvMonitorScreen: React.FC<Props> = ({
     onStepCamera(direction);
   };
 
+  const lowPowerShot =
+    state.generatorPower < 50 && currentCam.id !== 'CAM-06' && !isBroken;
+
   return (
     <div className={`cctv-fullscreen ${lowSanity ? 'low-sanity-shake' : ''}`}>
-      <div className={`cctv-viewport cctv-fullscreen-viewport ${isGlitching ? 'is-glitching' : ''}`}>
+      <div
+        className={`cctv-viewport cctv-fullscreen-viewport ${
+          isGlitching ? 'is-glitching' : ''
+        } ${lowPowerShot ? 'is-low-power' : ''}`}
+      >
         <div
           ref={viewportRef}
           className="cctv-feed-stage cctv-fullscreen-stage"
@@ -415,7 +430,7 @@ export const CctvMonitorScreen: React.FC<Props> = ({
             }
           }}
         >
-          {currentCam.id === 'CAM-06' && !isBroken ? (
+          {currentCam.id === 'CAM-06' && (!isBroken || isGlitching) ? (
             <div className="gen-fade-stack" aria-label={currentCam.nameTh}>
               <img
                 src="/assets/cameras/cam06_green.jpg"

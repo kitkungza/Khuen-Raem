@@ -30,6 +30,7 @@ export const AUDIO_PATHS = {
   kontoodluk: '/assets/audio/kontoodluk.mp3',
   wangweng: '/assets/audio/wangweng.mp3',
   paper: '/assets/audio/paper.mp3',
+  generator: '/assets/audio/generator.mp3',
   longgirlscream: '/assets/audio/longgirlscream.mp3',
   scream: '/assets/audio/scream.mp3',
   wind: '/assets/audio/wind.mp3',
