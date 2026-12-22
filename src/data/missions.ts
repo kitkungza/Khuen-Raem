@@ -201,6 +201,64 @@ export const MISSIONS: FieldMissionDef[] = [
       },
     ],
   },
+  {
+    id: 'mission_power_outage',
+    type: 'breaker',
+    triggerMinute: 9999, // Event-only: triggered when CAM-06 generator hits 0%
+    floorLabel: 'ตู้ไฟหลัก ชั้น 2 ตึก 6',
+    affectedCameras: ['CAM-01', 'CAM-02', 'CAM-03', 'CAM-04', 'CAM-05', 'CAM-06'],
+    objectiveToTarget: 'ไฟหมด! ไปซ่อมตู้ไฟหลักก่อน (1/2)',
+    objectiveReturn: 'ซ่อมตู้ไฟแล้ว — กลับไปซ่อมกล้องต่อ',
+    nodes: [
+      {
+        id: 'po_node_0',
+        labelTh: 'หน้าประตูป้อมยาม ชั้น 1',
+        imagePath: '/assets/field/guard_booth_door.jpg?v=2',
+        preset: 'booth_exit',
+      },
+      {
+        id: 'po_node_1',
+        labelTh: 'บันไดขึ้นชั้น 2 อาคาร 6',
+        imagePath: '/assets/field/stairs_f2_f3.jpg',
+        preset: 'stairs',
+      },
+      {
+        id: 'po_node_2',
+        labelTh: 'ตู้เบรกเกอร์หลัก ชั้น 2',
+        imagePath: '/assets/field/breaker_f2_box.jpg?v=2',
+        preset: 'breaker_wall',
+      },
+    ],
+  },
+  {
+    id: 'mission_power_cam_repair',
+    type: 'camera',
+    triggerMinute: 9999, // Event-only: follows mission_power_outage
+    floorLabel: 'กล่องสัญญาณกล้องหลัก ชั้น 3 ตึก 6',
+    affectedCameras: ['CAM-01', 'CAM-02', 'CAM-03', 'CAM-04', 'CAM-05', 'CAM-06'],
+    objectiveToTarget: 'ไปซ่อมกล่องสัญญาณกล้องหลัก (2/2)',
+    objectiveReturn: 'กลับไปที่ป้อมยาม',
+    nodes: [
+      {
+        id: 'pc_node_0',
+        labelTh: 'หน้าประตูป้อมยาม ชั้น 1',
+        imagePath: '/assets/field/guard_booth_door.jpg?v=2',
+        preset: 'booth_exit',
+      },
+      {
+        id: 'pc_node_1',
+        labelTh: 'บันไดขึ้นชั้น 3 อาคาร 6',
+        imagePath: '/assets/field/stairs_f2_f3.jpg',
+        preset: 'stairs',
+      },
+      {
+        id: 'pc_node_2',
+        labelTh: 'จุดติดตั้งกล่องสัญญาณกล้องหลัก ชั้น 3',
+        imagePath: '/assets/field/cam06_mount_broken.jpg?v=2',
+        preset: 'camera_mount',
+      },
+    ],
+  },
 ];
 
 export function getMissionById(id: string | null): FieldMissionDef | undefined {

@@ -8,8 +8,11 @@ import {
   COFFEE_COOLDOWN_MS,
   COFFEE_HEAL,
   createInitialState,
+  FALSE_REPORT_SANITY_PENALTY,
   formatShiftTime,
   gameReducer,
+  GENERATOR_CHARGE_MS,
+  GENERATOR_DRAIN_MS,
   IGNORE_TICK_MS,
   MAX_FALSE_REPORTS,
   MAX_IGNORED_ROUNDS,
@@ -109,13 +112,13 @@ describe('khuen-raem gameEngine', () => {
     });
     expect(state.activeAnomalies).toHaveLength(1);
 
-    // Accumulate 2 false reports and 2 ignored rounds before finding the real anomaly
+    // Accumulate 2 false reports and 2 ignored rounds before finding the real anomaly (-10% sanity each)
     state = { ...state, ignoredAnomalyCount: 2, ignoreWarningActive: true };
     state = gameReducer(state, { type: 'REPORT_AT_POINT', xPct: 5, yPct: 5 });
     state = gameReducer(state, { type: 'REPORT_AT_POINT', xPct: 5, yPct: 5 });
     expect(state.falseReportCount).toBe(2);
     expect(state.ignoredAnomalyCount).toBe(2);
-    expect(state.sanity).toBe(100);
+    expect(state.sanity).toBe(100 - 2 * FALSE_REPORT_SANITY_PENALTY);
 
     const anom = getAnomalyById('cam01_door')!;
     const hitX = anom.hitbox.x + anom.hitbox.w / 2;
@@ -127,13 +130,13 @@ describe('khuen-raem gameEngine', () => {
     expect(state.falseReportCount).toBe(0);
     expect(state.ignoredAnomalyCount).toBe(0);
     expect(state.ignoreWarningActive).toBe(false);
-    expect(state.sanity).toBe(100);
+    expect(state.sanity).toBe(80);
 
-    // Miss 5 times on empty camera
+    // Miss 5 times on empty camera (-10% sanity each -> fails at 5/5)
     for (let i = 1; i <= MAX_FALSE_REPORTS; i += 1) {
       state = gameReducer(state, { type: 'REPORT_AT_POINT', xPct: 5, yPct: 5 });
       expect(state.falseReportCount).toBe(i);
-      expect(state.sanity).toBe(100); // CCTV errors must NOT reduce sanity
+      expect(state.sanity).toBe(80 - i * FALSE_REPORT_SANITY_PENALTY);
     }
     expect(state.screen).toBe('ending_cctv_fail');
   });
@@ -158,8 +161,12 @@ describe('khuen-raem gameEngine', () => {
     expect(state.ignoreWarningActive).toBe(true);
     expect(state.sanity).toBe(100);
 
-    // Leave anomaly unresolved for 60s in CCTV mode -> +1 ignore
-    state = gameReducer(state, { type: 'TICK_CLOCK', deltaMs: IGNORE_TICK_MS });
+    // Leave anomaly unresolved for 60s in CCTV mode (keeping generator charged) -> +1 ignore
+    state = gameReducer(state, {
+      type: 'TICK_CLOCK',
+      deltaMs: IGNORE_TICK_MS,
+      isChargingGenerator: true,
+    });
     expect(state.ignoredAnomalyCount).toBe(2);
     expect(state.sanity).toBe(100);
 
@@ -519,7 +526,11 @@ describe('khuen-raem gameEngine', () => {
       cameraId: 'CAM-05',
       anomalyId: 'cam05_redlight',
     });
-    multi = gameReducer(multi, { type: 'TICK_CLOCK', deltaMs: IGNORE_TICK_MS });
+    multi = gameReducer(multi, {
+      type: 'TICK_CLOCK',
+      deltaMs: IGNORE_TICK_MS,
+      isChargingGenerator: true,
+    });
     expect(multi.ignoredAnomalyCount).toBe(1);
     expect(multi.screen).toBe('cctv');
   });
@@ -746,5 +757,58 @@ describe('khuen-raem gameEngine', () => {
       rng: () => 0.3,
     });
     expect(exhausted.activeAnomalies).toHaveLength(0);
+  });
+
+  it('drains CAM-06 generator over 20s, charges over 10s, pauses in field, and requires breaker + camera repair on outage', () => {
+    let state: GameState = {
+      ...createInitialState(),
+      screen: 'cctv',
+      shiftMinutes: PREP_END_MINUTE + 10,
+      generatorPower: 100,
+    };
+
+    // Half drain (10s) -> 50%
+    state = gameReducer(state, {
+      type: 'TICK_CLOCK',
+      deltaMs: GENERATOR_DRAIN_MS / 2,
+    });
+    expect(state.generatorPower).toBeCloseTo(50, 1);
+
+    // Charge 5s -> +50% back to 100%
+    state = gameReducer(state, {
+      type: 'CHARGE_GENERATOR',
+      deltaMs: GENERATOR_CHARGE_MS / 2,
+    });
+    expect(state.generatorPower).toBeCloseTo(100, 1);
+
+    // In field mode, generator power must NOT drain
+    const inField: GameState = { ...state, screen: 'field', generatorPower: 60 };
+    const afterField = gameReducer(inField, {
+      type: 'TICK_CLOCK',
+      deltaMs: GENERATOR_DRAIN_MS,
+    });
+    expect(afterField.generatorPower).toBe(60);
+
+    // Full drain in CCTV triggers mission_power_outage and breaks all 6 cameras
+    state = gameReducer(state, {
+      type: 'TICK_CLOCK',
+      deltaMs: GENERATOR_DRAIN_MS,
+    });
+    expect(state.generatorPower).toBe(0);
+    expect(state.brokenCameras).toHaveLength(6);
+    expect(state.activeMissionId).toBe('mission_power_outage');
+
+    // Finish breaker repair -> moves to camera repair, cameras still broken
+    state = gameReducer(state, { type: 'ENTER_FIELD_MISSION' });
+    state = gameReducer(state, { type: 'COMPLETE_REPAIR_MINIGAME' });
+    expect(state.brokenCameras).toHaveLength(6);
+    state = gameReducer(state, { type: 'FINISH_FIELD_RETURN' });
+    expect(state.activeMissionId).toBe('mission_power_cam_repair');
+
+    // Finish camera repair -> restores all 6 cameras & 100% power
+    state = gameReducer(state, { type: 'ENTER_FIELD_MISSION' });
+    state = gameReducer(state, { type: 'COMPLETE_REPAIR_MINIGAME' });
+    expect(state.brokenCameras).toHaveLength(0);
+    expect(state.generatorPower).toBe(100);
   });
 });

@@ -169,6 +169,7 @@ export interface GameState {
   rulesOpen: boolean;
 
   sanity: number;
+  generatorPower: number; // 0..100 (CAM-06 generator energy)
   coffeeRemaining: number;
   coffeeCooldownMs: number;
 
@@ -209,7 +210,9 @@ export type GameAction =
       deltaMs: number;
       rng?: () => number;
       isViewingMonitor?: boolean;
+      isChargingGenerator?: boolean;
     }
+  | { type: 'CHARGE_GENERATOR'; deltaMs: number }
   | { type: 'SWITCH_CAMERA'; cameraId: CameraId }
   | { type: 'STEP_CAMERA'; direction: -1 | 1 }
   | { type: 'REPORT_AT_POINT'; xPct: number; yPct: number }

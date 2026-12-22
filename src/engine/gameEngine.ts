@@ -24,6 +24,9 @@ export const COFFEE_COOLDOWN_MS = 5000;
 export const BASE_SPAWN_INTERVAL_MS = 22000;
 export const POST_MISSION_GRACE_MS = 15000;
 export const MAX_CONCURRENT_ANOMALIES = 2;
+export const FALSE_REPORT_SANITY_PENALTY = 10;
+export const GENERATOR_CHARGE_MS = 10000; // 10s hold to charge 0 -> 100%
+export const GENERATOR_DRAIN_MS = 20000; // 20s to drain 100 -> 0%
 
 export const DEFAULT_OBJECTIVE = 'เช็กความเรียบร้อยกล้องวงจรปิด';
 export const PREP_OBJECTIVE = 'จำสภาพห้องปกติของกล้องทั้ง 6 ตัว (กะจริงเริ่ม 00:00 น.)';
@@ -38,6 +41,7 @@ export function createInitialState(): GameState {
     rulesOpen: false,
 
     sanity: 100,
+    generatorPower: 100,
     coffeeRemaining: COFFEE_INITIAL,
     coffeeCooldownMs: 0,
 
@@ -343,6 +347,22 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         }
       }
 
+      // CAM-06 generator power drains only in guard room/monitor during active shift (pauses while out repairing in field)
+      if (
+        nextState.screen === 'cctv' &&
+        nextMinutes >= PREP_END_MINUTE &&
+        !nextState.rulesOpen &&
+        !action.isChargingGenerator &&
+        !nextState.activeMissionId
+      ) {
+        const drainAmt = (action.deltaMs / GENERATOR_DRAIN_MS) * 100;
+        const nextPower = Math.max(0, nextState.generatorPower - drainAmt);
+        nextState = { ...nextState, generatorPower: nextPower };
+        if (nextPower <= 0) {
+          nextState = activateMission(nextState, 'mission_power_outage');
+        }
+      }
+
       // Anomaly spawn & ignore tick run ONLY when actively watching the CCTV monitor,
       // with no rules overlay and no active field repair mission blocking the cameras.
       const isViewingMonitor = action.isViewingMonitor ?? true;
@@ -549,21 +569,48 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         };
       }
 
-      // Wrong spot or false alarm -> strictly increments falseReportCount, NEVER reduces sanity
+      // Wrong spot or false alarm -> increments falseReportCount AND reduces sanity by 10%
       const nextFalseCount = state.falseReportCount + 1;
+      const nextSanity = Math.max(0, state.sanity - FALSE_REPORT_SANITY_PENALTY);
       if (nextFalseCount >= MAX_FALSE_REPORTS) {
         return {
           ...state,
+          sanity: nextSanity,
           falseReportCount: nextFalseCount,
           screen: 'ending_cctv_fail',
+        };
+      }
+      if (nextSanity <= 0) {
+        return {
+          ...state,
+          sanity: 0,
+          falseReportCount: nextFalseCount,
+          pendingJumpscare: {
+            sanityDamage: FALSE_REPORT_SANITY_PENALTY,
+            captionTh: 'สติแตกจากความหวาดระแวง...',
+            triggersSanityEnding: true,
+          },
         };
       }
 
       return {
         ...state,
+        sanity: nextSanity,
         falseReportCount: nextFalseCount,
-        feedbackText: `ไม่พบสิ่งผิดปกติในจุดนี้ (รายงานผิด ${nextFalseCount}/${MAX_FALSE_REPORTS})`,
+        feedbackText: `ไม่พบสิ่งผิดปกติในจุดนี้ (-10% สติ • รายงานผิด ${nextFalseCount}/${MAX_FALSE_REPORTS})`,
         feedbackTimerMs: 2800,
+      };
+    }
+
+    case 'CHARGE_GENERATOR': {
+      if (state.screen !== 'cctv' || state.rulesOpen || state.brokenCameras.includes('CAM-06')) {
+        return state;
+      }
+      const gain = (action.deltaMs / GENERATOR_CHARGE_MS) * 100;
+      const nextPower = Math.min(100, state.generatorPower + gain);
+      return {
+        ...state,
+        generatorPower: nextPower,
       };
     }
 
@@ -759,12 +806,27 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const mission = getMissionById(state.activeMissionId);
       if (!mission) return state;
 
+      // Power outage requires repairing BOTH breaker box AND camera box before cameras recover
+      if (mission.id === 'mission_power_outage') {
+        return {
+          ...state,
+          activeAnomalies: [],
+          ignoreWarningActive: false,
+          missionStage: 'returning',
+          objectiveText: mission.objectiveReturn,
+          feedbackText: 'ซ่อมตู้ไฟแล้ว! ต่อไปต้องออกไปซ่อมกล่องกล้องด้วย',
+          feedbackTimerMs: 3600,
+        };
+      }
+
       const restoredSet = new Set(mission.affectedCameras);
       const remainingBroken = state.brokenCameras.filter((id) => !restoredSet.has(id));
+      const restorePower = mission.id === 'mission_power_cam_repair';
 
       return {
         ...state,
         brokenCameras: remainingBroken,
+        generatorPower: restorePower ? 100 : state.generatorPower,
         activeAnomalies: [],
         ignoreWarningActive: false,
         missionStage: 'returning',
@@ -777,6 +839,15 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'FINISH_FIELD_RETURN': {
       if (state.screen !== 'field' || !state.activeMissionId) return state;
       const mission = getMissionById(state.activeMissionId);
+      if (mission?.id === 'mission_power_outage') {
+        return {
+          ...activateMission(
+            { ...state, screen: 'cctv', activeMissionId: null, missionStage: null },
+            'mission_power_cam_repair'
+          ),
+          feedbackText: 'ซ่อมตู้ไฟแล้ว! ออกไปซ่อมกล่องสัญญาณกล้องต่อ (2/2)',
+        };
+      }
       const completedMissionIds = mission
         ? Array.from(new Set([...state.completedMissionIds, mission.id]))
         : state.completedMissionIds;

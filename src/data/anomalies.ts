@@ -401,7 +401,7 @@ export const ANOMALIES: AnomalyDef[] = [
     placeholderKind: 'crouching_desk',
   },
 
-  // CAM-06: โถงบันได ชั้น 3 (2 Real Anomalies)
+  // CAM-06: ห้องเครื่องกำเนิดไฟ ชั้น 3 (Generator room — no random anomalies)
   {
     id: 'cam06_peek',
     cameraId: 'CAM-06',
@@ -409,6 +409,7 @@ export const ANOMALIES: AnomalyDef[] = [
     titleTh: 'ใบหน้าหญิงซีดและมือโผล่แอบมองจากหลังเสาโถงบันได',
     imagePath: '/assets/cameras/cam06_peek.jpg',
     onViewSfx: 'wangweng',
+    noRandomSpawn: true,
     hitbox: { x: 31, y: 35, w: 15, h: 30 },
     placeholderKind: 'pale_hand',
   },
@@ -419,6 +420,7 @@ export const ANOMALIES: AnomalyDef[] = [
     titleTh: 'เงาดำร่างสูงยืนจ้องนิ่งอยู่กลางโถงบันไดชั้น 3',
     imagePath: '/assets/cameras/cam06_silhouette.jpg',
     onViewSfx: 'wangweng',
+    noRandomSpawn: true,
     hitbox: { x: 42, y: 31, w: 17, h: 54 },
     placeholderKind: 'tall_silhouette',
   },

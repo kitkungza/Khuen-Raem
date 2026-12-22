@@ -39,8 +39,8 @@ export const CAMERAS: CameraDef[] = [
   {
     id: 'CAM-06',
     floor: 3,
-    nameTh: 'โถงบันได ชั้น 3',
-    normalImagePath: '/assets/cameras/cam06_normal.jpg',
+    nameTh: 'ห้องเครื่องกำเนิดไฟ ชั้น 3',
+    normalImagePath: '/assets/cameras/cam06_green.jpg',
     preset: 'hallway',
   },
 ];

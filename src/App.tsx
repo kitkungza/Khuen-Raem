@@ -34,6 +34,7 @@ export const App: React.FC = () => {
 
   const prevMissionRef = useRef<string | null>(null);
   const prevIgnoreWarnRef = useRef<boolean>(false);
+  const chargingGenRef = useRef<boolean>(false);
 
   // Main shift clock loop (250ms tick, frozen when paused)
   useEffect(() => {
@@ -43,6 +44,7 @@ export const App: React.FC = () => {
         type: 'TICK_CLOCK',
         deltaMs: fastClock ? 250 * 12 : 250,
         isViewingMonitor: state.screen === 'cctv' ? inMonitorView : false,
+        isChargingGenerator: chargingGenRef.current,
       });
     }, 250);
     return () => window.clearInterval(interval);
@@ -223,7 +225,16 @@ export const App: React.FC = () => {
               onDrinkCoffee={() => dispatch({ type: 'DRINK_COFFEE' })}
               onToggleRules={() => dispatch({ type: 'TOGGLE_RULES_MODAL' })}
               onEnterFieldMission={() => dispatch({ type: 'ENTER_FIELD_MISSION' })}
-              onBackToRoom={() => setInMonitorView(false)}
+              onChargeGenerator={(deltaMs) =>
+                dispatch({ type: 'CHARGE_GENERATOR', deltaMs })
+              }
+              onChargingChange={(charging) => {
+                chargingGenRef.current = charging;
+              }}
+              onBackToRoom={() => {
+                chargingGenRef.current = false;
+                setInMonitorView(false);
+              }}
               onPause={() => {
                 setPauseSettingsOpen(false);
                 setIsPaused(true);

@@ -25,6 +25,8 @@ interface Props {
   onDrinkCoffee: () => void;
   onToggleRules: () => void;
   onEnterFieldMission: () => void;
+  onChargeGenerator?: (deltaMs: number) => void;
+  onChargingChange?: (charging: boolean) => void;
   onBackToRoom?: () => void;
   onPause?: () => void;
 }
@@ -40,6 +42,8 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   onReportPoint,
   onToggleRules,
   onEnterFieldMission,
+  onChargeGenerator,
+  onChargingChange,
   onBackToRoom,
   onPause,
 }) => {
@@ -51,6 +55,7 @@ export const CctvMonitorScreen: React.FC<Props> = ({
   const [switchFlashKey, setSwitchFlashKey] = useState(0);
   const [isGlitching, setIsGlitching] = useState(false);
   const [flashImage, setFlashImage] = useState<string | null>(null);
+  const [isChargingGen, setIsChargingGen] = useState(false);
   const sequenceTimersRef = useRef<number[]>([]);
   const sequenceBusyRef = useRef(false);
   const [holdState, setHoldState] = useState<{
@@ -131,6 +136,26 @@ export const CctvMonitorScreen: React.FC<Props> = ({
     );
     return () => soundManager.setBrokenNoiseRunning(false);
   }, [isBroken, isGlitching, state.rulesOpen, state.pendingJumpscare]);
+
+  // Stop charging generator when leaving CAM-06, opening rules, or breaking camera
+  useEffect(() => {
+    if (state.currentCamera !== 'CAM-06' || isBroken || state.rulesOpen) {
+      setIsChargingGen(false);
+    }
+  }, [state.currentCamera, isBroken, state.rulesOpen]);
+
+  // Charge CAM-06 generator continuously while button is held (10s full)
+  useEffect(() => {
+    onChargingChange?.(isChargingGen);
+    if (!isChargingGen || !onChargeGenerator) return;
+    const t = window.setInterval(() => {
+      onChargeGenerator(100);
+    }, 100);
+    return () => {
+      window.clearInterval(t);
+      onChargingChange?.(false);
+    };
+  }, [isChargingGen, onChargeGenerator, onChargingChange]);
 
   // Trigger optional on-view SFX once when opening an anomaly like jump01 / cat
   useEffect(() => {
@@ -390,10 +415,41 @@ export const CctvMonitorScreen: React.FC<Props> = ({
             }
           }}
         >
-          <PlaceholderCameraScene
-            camera={currentCam}
-            activeAnomaly={!isBroken ? activeAnomalyDef : undefined}
-          />
+          {currentCam.id === 'CAM-06' && !isBroken ? (
+            <div className="gen-fade-stack" aria-label={currentCam.nameTh}>
+              <img
+                src="/assets/cameras/cam06_green.jpg"
+                alt=""
+                className="cctv-scene-img gen-fade-img"
+                style={{ opacity: state.generatorPower >= 70 ? 1 : 0 }}
+                draggable={false}
+              />
+              <img
+                src="/assets/cameras/cam06_yellow.jpg"
+                alt=""
+                className="cctv-scene-img gen-fade-img"
+                style={{
+                  opacity:
+                    state.generatorPower >= 50 && state.generatorPower < 70
+                      ? 1
+                      : 0,
+                }}
+                draggable={false}
+              />
+              <img
+                src="/assets/cameras/cam06_red.jpg"
+                alt=""
+                className="cctv-scene-img gen-fade-img"
+                style={{ opacity: state.generatorPower < 50 ? 1 : 0 }}
+                draggable={false}
+              />
+            </div>
+          ) : (
+            <PlaceholderCameraScene
+              camera={currentCam}
+              activeAnomaly={!isBroken ? activeAnomalyDef : undefined}
+            />
+          )}
 
           {flashImage && (
             <img
@@ -624,8 +680,58 @@ export const CctvMonitorScreen: React.FC<Props> = ({
           })}
         </div>
 
-        {/* Bottom-right: False report count only */}
+        {/* Bottom-right: CAM-06 Generator charge control (above false report count) */}
         <div className="cctv-hud-br">
+          {currentCam.id === 'CAM-06' && !isBroken && (
+            <div
+              className="cctv-gen-widget"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <div className="cctv-gen-meta">
+                <span>พลังงานไฟ</span>
+                <span
+                  style={{
+                    color:
+                      state.generatorPower >= 70
+                        ? '#59a96a'
+                        : state.generatorPower >= 50
+                        ? '#e09f3e'
+                        : '#d62828',
+                  }}
+                >
+                  {Math.round(state.generatorPower)}%
+                </span>
+              </div>
+              <div className="cctv-gen-track">
+                <div
+                  className="cctv-gen-fill"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, state.generatorPower))}%`,
+                    backgroundColor:
+                      state.generatorPower >= 70
+                        ? '#59a96a'
+                        : state.generatorPower >= 50
+                        ? '#e09f3e'
+                        : '#d62828',
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                className={`cctv-gen-btn ${isChargingGen ? 'is-charging' : ''}`}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  soundManager.unlock();
+                  setIsChargingGen(true);
+                }}
+                onPointerUp={() => setIsChargingGen(false)}
+                onPointerLeave={() => setIsChargingGen(false)}
+                onPointerCancel={() => setIsChargingGen(false)}
+              >
+                {isChargingGen ? 'กำลังปั่นไฟ...' : 'กดปั่นไฟ (ค้าง)'}
+              </button>
+            </div>
+          )}
           <div className="cctv-hud-stat">
             รายงานผิด {state.falseReportCount}/{MAX_FALSE_REPORTS}
           </div>
