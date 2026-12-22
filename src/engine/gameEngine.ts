@@ -26,7 +26,7 @@ export const POST_MISSION_GRACE_MS = 15000;
 export const MAX_CONCURRENT_ANOMALIES = 2;
 export const FALSE_REPORT_SANITY_PENALTY = 10;
 export const GENERATOR_CHARGE_MS = 10000; // 10s hold to charge 0 -> 100%
-export const GENERATOR_DRAIN_MS = 20000; // 20s to drain 100 -> 0%
+export const GENERATOR_DRAIN_MS = 40000; // 40s to drain 100 -> 0%
 
 export const DEFAULT_OBJECTIVE = 'เช็กความเรียบร้อยกล้องวงจรปิด';
 export const PREP_OBJECTIVE = 'จำสภาพห้องปกติของกล้องทั้ง 6 ตัว (กะจริงเริ่ม 00:00 น.)';

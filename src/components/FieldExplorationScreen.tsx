@@ -220,12 +220,24 @@ export const FieldExplorationScreen: React.FC<Props> = ({
       if (state.missionStage === 'minigame' || isReturningFade || state.pendingJumpscare) {
         return;
       }
-      if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') {
+      if (
+        e.code === 'KeyW' ||
+        e.code === 'ArrowUp' ||
+        e.key === 'w' ||
+        e.key === 'W' ||
+        e.key === 'ArrowUp'
+      ) {
         if (!e.repeat) tryMoveForward();
-      } else if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') {
+      } else if (
+        e.code === 'KeyS' ||
+        e.code === 'ArrowDown' ||
+        e.key === 's' ||
+        e.key === 'S' ||
+        e.key === 'ArrowDown'
+      ) {
         if (!e.repeat) tryMoveBack();
       } else if (
-        (e.key === 'e' || e.key === 'E') &&
+        (e.code === 'KeyE' || e.key === 'e' || e.key === 'E') &&
         !e.repeat &&
         isAtFinalNode &&
         isAimingTarget &&
@@ -253,7 +265,7 @@ export const FieldExplorationScreen: React.FC<Props> = ({
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.key === 'e' || e.key === 'E') {
+      if (e.code === 'KeyE' || e.key === 'e' || e.key === 'E') {
         stopHoldE();
       }
     };
