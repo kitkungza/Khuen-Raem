@@ -37,41 +37,6 @@
 
 ---
 
-## การติดตั้งและเปิดเล่นบนเครื่อง (Local Setup)
-
-1. ติดตั้ง Dependencies:
-   ```powershell
-   npm install
-   ```
-2. เปิดเซิร์ฟเวอร์พัฒนา (Dev Server):
-   ```powershell
-   npm run dev
-   ```
-   เปิดเบราว์เซอร์ไปที่ `http://localhost:5173`
-3. รัน Unit Tests และ Build สำหรับ Production:
-   ```powershell
-   npm test
-   npm run build
-   ```
-
----
-
-## โครงสร้างโปรเจกต์ (Project Structure)
-
-```text
-├── public/assets/         # ไฟล์ภาพ วิดีโอ เสียง และโลโก้ที่บีบอัดพร้อมใช้งานบนเว็บ
-├── src/
-│   ├── components/        # หน้าจอเกมต่าง ๆ (Title, Guard Room, CCTV, Field, Minigames)
-│   ├── data/              # ข้อมูลบท กล้อง จุด Anomaly ภารกิจ กฎการทำงาน และรายชื่อสื่อ
-│   ├── engine/            # ลอจิกหลักของเกม (gameEngine.ts), ระบบเสียง และ Unit Tests
-│   ├── hooks/             # Custom React hooks (เช่น Fullscreen)
-│   ├── styles/            # สไตล์ Retro CRT / Analog Horror UI
-│   └── types/             # TypeScript type definitions
-└── docs/                  # เอกสารออกแบบเกมและคู่มือสื่อภายในทีม
-```
-
----
-
 ## แนวทางความปลอดภัยและการทำงานร่วมกัน (Public Repository)
 
 เนื่องจาก Repository นี้เปิดเป็น **Public** เพื่อให้ทีมพัฒนาสามารถ Deploy ผ่าน Vercel ร่วมกันได้ กรุณาปฏิบัติตามกฎต่อไปนี้ทุกครั้งก่อน Commit / Push:
