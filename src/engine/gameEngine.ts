@@ -347,10 +347,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         }
       }
 
-      // CAM-06 generator power drains only in guard room/monitor during active shift (pauses while out repairing in field)
+      // CAM-06 generator power drains continuously in guard room/monitor (pauses while out repairing in field)
       if (
         nextState.screen === 'cctv' &&
-        nextMinutes >= PREP_END_MINUTE &&
         !nextState.rulesOpen &&
         !action.isChargingGenerator &&
         !nextState.activeMissionId
