@@ -1,20 +1,88 @@
-# Dependencies & build output
-node_modules/
-dist/
-*.tsbuildinfo
-
-# Logs & environment files
-*.log
-npm-debug.log*
+# ==============================================================================
+# 1. Secrets, Credentials & Environment Variables (ห้ามหลุดขึ้น Public Repo เด็ดขาด)
+# ==============================================================================
 .env
 .env.*
 !.env.example
 
-# OS & editor junk
+# Private keys, certificates & signing files
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+*.keystore
+
+# Cloud / API credential files & local secret folders
+*credentials*.json
+*service-account*.json
+*secret*.json
+tokens.json
+secrets/
+.secrets/
+.npmrc
+.netrc
+
+# ==============================================================================
+# 2. Private Local Working Files & Raw Project Sources (เก็บเฉพาะในเครื่อง)
+# ==============================================================================
+private/
+raw-assets/
+local-backup/
+*.psd
+*.ai
+*.aep
+*.prproj
+*.blend1
+
+# ==============================================================================
+# 3. Hosting / Platform Local Metadata
+# ==============================================================================
+.vercel/
+.netlify/
+.wrangler/
+
+# ==============================================================================
+# 4. Dependencies, Build Outputs & Caches
+# ==============================================================================
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+.vite/
+.cache/
+
+# ==============================================================================
+# 5. Logs & Temporary / Backup Files
+# ==============================================================================
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.tmp
+*.bak
+*.orig
+*.swp
+*.swo
+
+# ==============================================================================
+# 6. OS, Editor & AI Assistant Local Configs
+# ==============================================================================
 .DS_Store
 Thumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.user
 .superpowers/
-.vercel/
+.claude/
+.cursor/
+.gemini/
+.antigravity/
 
 # Keep empty asset drop-in folders tracked
 !public/assets/**/.gitkeep
